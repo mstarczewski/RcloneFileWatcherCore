@@ -145,6 +145,53 @@ namespace RcloneFileWatcherCore.Tests.Services
         }
 
         [TestMethod]
+        public void EscapeGlob_EscapesRcloneFilterMetacharacters()
+        {
+            Assert.AreEqual(@"Report \[final\].pdf", FilePrepareService.EscapeGlob("Report [final].pdf"));
+            Assert.AreEqual(@"a\{1,2\}\*\?.txt", FilePrepareService.EscapeGlob("a{1,2}*?.txt"));
+            Assert.AreEqual(@"back\\slash", FilePrepareService.EscapeGlob(@"back\slash"));
+            Assert.AreEqual("plain/sub dir/file.txt", FilePrepareService.EscapeGlob("plain/sub dir/file.txt"));
+        }
+
+        [TestMethod]
+        public void EscapeGlob_EscapesALeadingCommentMarker()
+        {
+            // rclone skips lines starting with # or ; in an --include-from file.
+            Assert.AreEqual(@"\#notes.txt", FilePrepareService.EscapeGlob("#notes.txt"));
+            Assert.AreEqual(@"\;draft.txt", FilePrepareService.EscapeGlob(";draft.txt"));
+            Assert.AreEqual("dir/#notes.txt", FilePrepareService.EscapeGlob("dir/#notes.txt"));
+        }
+
+        [TestMethod]
+        public void PrepareFilesToSync_EscapesFileNames_ButKeepsTheDirectoryWildcard()
+        {
+            _fileSystemMock.Setup(x => x.FileExists("d:\\TestPath\\Report [final].pdf")).Returns(true);
+            _fileSystemMock.Setup(x => x.DirectoryExists("d:\\TestPath\\New [dir]")).Returns(true);
+            _fileList["file"] = new FileDTO
+            {
+                SourcePath = "d:\\TestPath",
+                PathPreparedToSync = "Report [final].pdf",
+                FullPath = "d:\\TestPath\\Report [final].pdf",
+                NotifyFilters = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                WatcherChangeTypes = WatcherChangeTypes.Changed
+            };
+            _fileList["dir"] = new FileDTO
+            {
+                SourcePath = "d:\\TestPath",
+                PathPreparedToSync = "New [dir]/**",
+                FullPath = "d:\\TestPath\\New [dir]",
+                NotifyFilters = NotifyFilters.DirectoryName,
+                WatcherChangeTypes = WatcherChangeTypes.Created
+            };
+
+            var result = _service.PrepareFilesToSync("d:\\TestPath", 0, out var taken);
+
+            CollectionAssert.AreEquivalent(new List<string> { @"Report \[final\].pdf", @"New \[dir\]/**" }, result);
+            Assert.AreEqual(2, taken.Count);
+            Assert.AreEqual(0, _fileList.Count);
+        }
+
+        [TestMethod]
         public void CollapseDirectoryRules_DropsEntriesUnderADirectoryRule()
         {
             var input = new List<string> { "a/**", "a/f1.txt", "a/sub/f2.txt", "b/f3.txt" };

@@ -3,6 +3,7 @@ using RcloneFileWatcherCore.Infrastructure.Logging.Interfaces;
 using RcloneFileWatcherCore.Logic.Interfaces;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
@@ -10,6 +11,9 @@ namespace RcloneFileWatcherCore.Logic.Services
 {
     public class RcloneSyncService : IRcloneJobService
     {
+        // How many failed rclone runs a queued change survives before it is dropped.
+        private const int MaxSyncAttempts = 3;
+
         private readonly ILogger _logger;
         private readonly FilePrepareService _filePrepare;
         private readonly ConcurrentDictionary<string, FileDTO> _fileDTOs;
@@ -63,12 +67,23 @@ namespace RcloneFileWatcherCore.Logic.Services
                     .Distinct()
                     .ToList();
 
+                var allSucceeded = true;
+                var cancelGeneration = _rcloneRunner.CancelGeneration;
+
                 foreach (var sourcePath in sourcePathList)
                 {
                     if (string.IsNullOrWhiteSpace(sourcePath))
                         continue;
 
-                    var files = _filePrepare.PrepareFilesToSync(sourcePath, lastTimeStamp);
+                    // "Stop rclone" ends the whole job; paths not reached yet stay queued.
+                    if (_rcloneRunner.CancelGeneration != cancelGeneration)
+                    {
+                        _logger.Log(Enums.LogLevel.Information, "Sync stopped on request; remaining paths stay queued.");
+                        allSucceeded = false;
+                        break;
+                    }
+
+                    var files = _filePrepare.PrepareFilesToSync(sourcePath, lastTimeStamp, out var taken);
                     if (files == null || files.Count == 0)
                         continue;
 
@@ -83,40 +98,93 @@ namespace RcloneFileWatcherCore.Logic.Services
                     // Visibility: how many entries this cycle hands to rclone (after collapsing).
                     _logger.Log(Enums.LogLevel.Information, $"Sync {sourcePath}: passing {files.Count} item(s) to rclone");
 
-                    if (path.SyncMode == Enums.SyncMode.Managed)
+                    // null = nothing could be run (configuration problem, nothing to retry);
+                    // false = the run failed, so its changes go back to the queue.
+                    bool? succeeded = null;
+                    try
                     {
-                        var cmd = path.RcloneCommand;
-                        if (cmd == null)
+                        if (path.SyncMode == Enums.SyncMode.Managed)
                         {
-                            _logger.Log(Enums.LogLevel.Error, $"Managed sync mode set but no rclone command configured for {sourcePath}");
+                            var cmd = path.RcloneCommand;
+                            if (cmd == null)
+                            {
+                                _logger.Log(Enums.LogLevel.Error, $"Managed sync mode set but no rclone command configured for {sourcePath}");
+                            }
+                            else if (cmd.IncludeFrom && cmd.IncludeFromStdin)
+                            {
+                                // Pipe the list to rclone via stdin (--include-from -) - no file on disk.
+                                succeeded = _rcloneRunner.ExecuteCommand(cmd, "-", files);
+                            }
+                            else
+                            {
+                                // Managed but reading the filter from a file (or no filter at all).
+                                // Never run against a list that could not be written - the file would
+                                // still hold the previous run's entries.
+                                succeeded = (!cmd.IncludeFrom || _filePrepare.WriteIncludeFromFile(path.RcloneFilesFromPath, files))
+                                    && _rcloneRunner.ExecuteCommand(cmd, path.RcloneFilesFromPath);
+                            }
                         }
-                        else if (cmd.IncludeFrom && cmd.IncludeFromStdin)
+                        else if (!string.IsNullOrWhiteSpace(path.RcloneBatch))
                         {
-                            // Pipe the list to rclone via stdin (--include-from -) - no file on disk.
-                            _rcloneRunner.ExecuteCommand(cmd, "-", files);
+                            // Script mode: the .bat/.sh references the --include-from file, so write it.
+                            succeeded = _filePrepare.WriteIncludeFromFile(path.RcloneFilesFromPath, files)
+                                && _rcloneRunner.ExecuteBatch(path.RcloneBatch);
                         }
                         else
                         {
-                            // Managed but reading the filter from a file (or no filter at all).
-                            if (cmd.IncludeFrom)
-                                _filePrepare.WriteIncludeFromFile(path.RcloneFilesFromPath, files);
-                            _rcloneRunner.ExecuteCommand(cmd, path.RcloneFilesFromPath);
+                            _logger.Log(Enums.LogLevel.Error, $"Script sync mode set but no script configured for {sourcePath}");
                         }
                     }
-                    else if (!string.IsNullOrWhiteSpace(path.RcloneBatch))
+                    catch (Exception ex)
                     {
-                        // Script mode: the .bat/.sh references the --include-from file, so write it.
-                        _filePrepare.WriteIncludeFromFile(path.RcloneFilesFromPath, files);
-                        _rcloneRunner.ExecuteBatch(path.RcloneBatch);
+                        // e.g. the script file is missing: fail this path only and keep going.
+                        _logger.Log(Enums.LogLevel.Error, $"Could not run the sync for {sourcePath}", ex);
+                        succeeded = false;
                     }
+
+                    if (succeeded != true)
+                        allSucceeded = false;
+                    if (succeeded == false)
+                        Requeue(sourcePath, taken, stopped: _rcloneRunner.CancelGeneration != cancelGeneration);
                 }
-                return true;
+                return allSucceeded;
             }
             catch (Exception ex)
             {
-                _logger.Log(Enums.LogLevel.Error, "Exception during sync process", ex); 
+                _logger.Log(Enums.LogLevel.Error, "Exception during sync process", ex);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Puts the changes of a failed run back in the queue so the next cycle retries them,
+        /// instead of losing them until the next full sync. Retries are bounded by
+        /// <see cref="MaxSyncAttempts"/> so one permanently failing file can't keep the same run
+        /// (and its errors) repeating forever. A run stopped by the user is not counted as a failure.
+        /// </summary>
+        private void Requeue(string sourcePath, List<KeyValuePair<string, FileDTO>> taken, bool stopped)
+        {
+            int requeued = 0, givenUp = 0;
+            foreach (var entry in taken)
+            {
+                if (!stopped)
+                    entry.Value.FailedAttempts++;
+
+                if (entry.Value.FailedAttempts >= MaxSyncAttempts)
+                {
+                    givenUp++;
+                    continue;
+                }
+
+                // TryAdd: a newer event for the same path that arrived meanwhile takes precedence.
+                if (_fileDTOs.TryAdd(entry.Key, entry.Value))
+                    requeued++;
+            }
+
+            if (requeued > 0)
+                _logger.Log(Enums.LogLevel.Warning, $"Sync {sourcePath} did not complete: {requeued} change(s) re-queued for the next cycle.");
+            if (givenUp > 0)
+                _logger.Log(Enums.LogLevel.Warning, $"Sync {sourcePath}: giving up on {givenUp} change(s) after {MaxSyncAttempts} failed attempts; the next full sync will reconcile them.");
         }
     }
 }

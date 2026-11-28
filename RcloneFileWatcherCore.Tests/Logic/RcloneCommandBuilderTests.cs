@@ -69,6 +69,32 @@ namespace RcloneFileWatcherCore.Tests.Logic
         }
 
         [TestMethod]
+        public void ExtraArgs_ValueOnItsOwnLine_StaysOneTokenEvenWithSpaces()
+        {
+            // What the script importer stores for: --exclude "Temp Files/**"
+            var tokens = RcloneCommandBuilder.SplitExtraArgs("--exclude\nTemp Files/**").ToList();
+
+            CollectionAssert.AreEqual(new[] { "--exclude", "Temp Files/**" }, tokens);
+        }
+
+        [TestMethod]
+        public void ExtraArgs_FlagLine_MayStillHoldSeveralTokens()
+        {
+            // Configs written before the one-token-per-line rule was enforced keep working.
+            var tokens = RcloneCommandBuilder.SplitExtraArgs("--exclude *.tmp --delete-excluded\r\n--max-age 7d").ToList();
+
+            CollectionAssert.AreEqual(new[] { "--exclude", "*.tmp", "--delete-excluded", "--max-age", "7d" }, tokens);
+        }
+
+        [TestMethod]
+        public void ExtraArgs_DoubleQuotesGroupATokenWithSpaces()
+        {
+            var tokens = RcloneCommandBuilder.SplitExtraArgs("--exclude \"Temp Files/**\" -v\n\"My Folder\"").ToList();
+
+            CollectionAssert.AreEqual(new[] { "--exclude", "Temp Files/**", "-v", "My Folder" }, tokens);
+        }
+
+        [TestMethod]
         public void BuildPreview_QuotesTokensWithSpaces_AndStartsWithExe()
         {
             var command = new RcloneCommandDTO

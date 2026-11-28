@@ -12,7 +12,9 @@
 
 <PageTitle>@L["nav.rclone"] — RcloneFileWatcher</PageTitle>
 
-<h1>@L["nav.rclone"]</h1>
+<header class="page-header">
+    <h1>@L["nav.rclone"]</h1>
+</header>
 
 <p class="muted">@L["rcl.intro"]</p>
 
@@ -30,14 +32,14 @@ else
 {
     @foreach (var path in cfg.Path)
     {
-        <div class="path-card @(path.Enabled ? "" : "card-disabled")">
+        <div class="card @(path.Enabled ? "" : "card-disabled")">
             <div class="path-card-head">
                 <strong><code>@path.WatchingPath</code></strong>
-                <span class="badge-group">
-                    <span class="badge @(path.SyncMode == SyncMode.Managed ? "badge-accent" : "")">
+                <span class="chip-group">
+                    <span class="chip @(path.SyncMode == SyncMode.Managed ? "accent" : "")">
                         @(path.SyncMode == SyncMode.Managed ? L["rcl.managed"] : L["rcl.script"])
                     </span>
-                    <span class="badge @(path.Enabled ? "badge-ok" : "badge-off")">
+                    <span class="chip @(path.Enabled ? "pos" : "warn")">
                         @(path.Enabled ? L["rcl.enabled"] : L["rcl.disabled"])
                     </span>
                 </span>
@@ -71,12 +73,12 @@ else
     {
         @foreach (var command in cfg.FullSyncCommands)
         {
-            <div class="path-card @(command.Enabled ? "" : "card-disabled")">
+            <div class="card @(command.Enabled ? "" : "card-disabled")">
                 <div class="path-card-head">
                     <strong><code>@(string.IsNullOrWhiteSpace(command.Source) ? L["rcl.notSet"] : command.Source)</code></strong>
-                    <span class="badge-group">
-                        <span class="badge badge-accent">@L["rcl.managed"]</span>
-                        <span class="badge @(command.Enabled ? "badge-ok" : "badge-off")">
+                    <span class="chip-group">
+                        <span class="chip accent">@L["rcl.managed"]</span>
+                        <span class="chip @(command.Enabled ? "pos" : "warn")">
                             @(command.Enabled ? L["rcl.enabled"] : L["rcl.disabled"])
                         </span>
                     </span>
@@ -92,10 +94,10 @@ else
 }
 else
 {
-    <div class="path-card">
+    <div class="card">
         <div class="path-card-head">
             <strong><code>@(string.IsNullOrWhiteSpace(cfg.RunOneTimeFullStartupSyncBatch) ? L["rcl.notSet"] : cfg.RunOneTimeFullStartupSyncBatch)</code></strong>
-            <span class="badge">@L["rcl.script"]</span>
+            <span class="chip">@L["rcl.script"]</span>
         </div>
     </div>
 }

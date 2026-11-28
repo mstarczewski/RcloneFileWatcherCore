@@ -2,6 +2,7 @@ using RcloneFileWatcherCore.DTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace RcloneFileWatcherCore.Logic.Rclone
 {
@@ -48,13 +49,80 @@ namespace RcloneFileWatcherCore.Logic.Rclone
             AddFlag(args, "--log-level", command.LogLevel);
 
             if (!string.IsNullOrWhiteSpace(command.ExtraArgs))
-            {
-                var tokens = command.ExtraArgs
-                    .Split(new[] { '\r', '\n', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                args.AddRange(tokens);
-            }
+                args.AddRange(SplitExtraArgs(command.ExtraArgs));
 
             return args;
+        }
+
+        /// <summary>
+        /// Splits the free-form extra arguments into tokens. One token per line, as the GUI
+        /// documents - so a value that contains spaces (e.g. an imported <c>--exclude "Temp Files/**"</c>,
+        /// stored as two lines) stays a single argument. For backward compatibility a line that
+        /// starts with '-' may still hold several space-separated tokens ("--flag value"); double
+        /// quotes group a token that contains spaces.
+        /// </summary>
+        public static IReadOnlyList<string> SplitExtraArgs(string extraArgs)
+        {
+            var tokens = new List<string>();
+            if (string.IsNullOrWhiteSpace(extraArgs))
+                return tokens;
+
+            foreach (var rawLine in extraArgs.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var line = rawLine.Trim();
+                if (line.Length == 0)
+                    continue;
+
+                if (line.StartsWith("-", StringComparison.Ordinal))
+                {
+                    tokens.AddRange(SplitFlagLine(line));
+                }
+                else
+                {
+                    // A value line is one token, whatever it contains; drop optional wrapping quotes.
+                    if (line.Length >= 2 && line[0] == '"' && line[line.Length - 1] == '"')
+                        line = line.Substring(1, line.Length - 2);
+                    tokens.Add(line);
+                }
+            }
+            return tokens;
+        }
+
+        private static List<string> SplitFlagLine(string line)
+        {
+            var tokens = new List<string>();
+            var current = new StringBuilder();
+            bool inQuotes = false, quoted = false;
+
+            foreach (var c in line)
+            {
+                if (c == '"')
+                {
+                    inQuotes = !inQuotes;
+                    quoted = true;
+                }
+                else if (char.IsWhiteSpace(c) && !inQuotes)
+                {
+                    if (current.Length > 0 || quoted)
+                    {
+                        tokens.Add(current.ToString());
+                        current.Clear();
+                        quoted = false;
+                    }
+                }
+                else
+                {
+                    current.Append(c);
+                }
+            }
+
+            // An unbalanced quote is not grouping anything - treat it as an ordinary character.
+            if (inQuotes)
+                return line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            if (current.Length > 0 || quoted)
+                tokens.Add(current.ToString());
+            return tokens;
         }
 
         public static string BuildPreview(RcloneCommandDTO command, string includeFromPath)

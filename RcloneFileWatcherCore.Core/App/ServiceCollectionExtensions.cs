@@ -7,6 +7,7 @@ using RcloneFileWatcherCore.Logic.Interfaces;
 using RcloneFileWatcherCore.Logic.Services;
 using RcloneFileWatcherCore.Notifications;
 using RcloneFileWatcherCore.Status;
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 
@@ -25,16 +26,38 @@ namespace RcloneFileWatcherCore.App
         /// already had its enabled levels set while loading the config; here we attach the final
         /// log writers (base sink + in-memory broadcast buffer used by the GUI).
         /// <paramref name="configFilePath"/> is where config edits from the GUI are persisted.
+        /// <paramref name="continueOnStartFailure"/> is set by the web GUI: a configuration the
+        /// runtime cannot start with (missing watched directory, log file that cannot be opened)
+        /// is then logged instead of being fatal, so the GUI stays reachable to fix it.
         /// </summary>
         public static IServiceCollection AddRcloneFileWatcherCore(
-            this IServiceCollection services, ConfigDTO config, string configFilePath, ILogger logger)
+            this IServiceCollection services, ConfigDTO config, string configFilePath, ILogger logger,
+            bool continueOnStartFailure = false)
         {
             var broadcast = new BroadcastLogWriter();
-            ILogWriter baseWriter = string.IsNullOrWhiteSpace(config.LogPath)
-                ? new ConsoleLogWriter()
-                : new FileLogWriter(config.LogPath);
+            ILogWriter baseWriter;
+            Exception logFileError = null;
+            if (string.IsNullOrWhiteSpace(config.LogPath))
+            {
+                baseWriter = new ConsoleLogWriter();
+            }
+            else
+            {
+                try
+                {
+                    baseWriter = new FileLogWriter(config.LogPath);
+                }
+                catch (Exception ex) when (continueOnStartFailure)
+                {
+                    baseWriter = new ConsoleLogWriter();
+                    logFileError = ex;
+                }
+            }
             logger.SetLogWriter(new CompositeLogWriter(baseWriter, broadcast));
+            if (logFileError != null)
+                logger.Log(Enums.LogLevel.Error, $"Could not open the log file '{config.LogPath}'; logging to the console instead", logFileError);
 
+            services.AddSingleton(new WatcherHostOptions { ContinueOnStartFailure = continueOnStartFailure });
             services.AddSingleton(logger);
             services.AddSingleton(broadcast);
             services.AddSingleton(new ConcurrentDictionary<string, FileDTO>());

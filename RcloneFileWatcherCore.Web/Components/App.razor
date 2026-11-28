@@ -1,17 +1,36 @@
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+@* data-theme: auto (follows the system) until the user picks light or dark - see the script
+   below. data-width="wide": content uses the full window width (logs, command previews). *@
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="auto" data-width="wide">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#141B26" />
     <base href="/" />
     <script>
+        // Theme: light | dark | auto on <html data-theme> (docs/brandbook.md). The choice lives in
+        // localStorage and is applied before first paint. The server always renders "auto", and
+        // Blazor's enhanced navigation syncs <html> attributes back to the server's markup, so
+        // the stored choice is re-applied after every enhanced page load (registered below).
         (function () {
+            var KEY = 'rfw-theme', MODES = ['auto', 'light', 'dark'];
+            var mode = 'auto';
             try {
-                if (localStorage.getItem('rfw-theme') === 'light') {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                }
+                var saved = localStorage.getItem(KEY);
+                if (MODES.indexOf(saved) >= 0) { mode = saved; }
             } catch (e) { }
+
+            window.rfwApplyTheme = function () {
+                var root = document.documentElement;
+                if (root.getAttribute('data-theme') !== mode) { root.setAttribute('data-theme', mode); }
+            };
+            window.rfwToggleTheme = function () {
+                mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+                try { localStorage.setItem(KEY, mode); } catch (e) { }
+                window.rfwApplyTheme();
+            };
+            window.rfwApplyTheme();
         })();
         window.rfwDownloadText = function (filename, text) {
             try {
@@ -26,19 +45,10 @@
                 URL.revokeObjectURL(url);
             } catch (e) { }
         };
-        window.rfwToggleTheme = function () {
-            var light = document.documentElement.getAttribute('data-theme') === 'light';
-            if (light) {
-                document.documentElement.removeAttribute('data-theme');
-                try { localStorage.setItem('rfw-theme', 'dark'); } catch (e) { }
-            } else {
-                document.documentElement.setAttribute('data-theme', 'light');
-                try { localStorage.setItem('rfw-theme', 'light'); } catch (e) { }
-            }
-        };
     </script>
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="app.css" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
     <title>RcloneFileWatcher</title>
     <HeadOutlet />
 </head>
@@ -64,11 +74,15 @@
         });
         // Reset the drawer when the layout switches to desktop (where the checkbox has no visible
         // effect), so it doesn't slide back open with its scrim when the viewport shrinks again.
-        window.matchMedia('(min-width: 769px)').addEventListener('change', function (e) {
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', function (e) {
             if (e.matches) { rfwCloseNav(); }
         });
     </script>
     <script src="_framework/blazor.web.js"></script>
+    <script>
+        // Enhanced navigation just replaced <html data-theme> with the server's "auto".
+        Blazor.addEventListener('enhancedload', window.rfwApplyTheme);
+    </script>
 </body>
 
 </html>

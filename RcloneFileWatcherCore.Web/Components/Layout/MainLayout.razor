@@ -20,7 +20,10 @@
                 <span class="nav-ico nav-ico-menu"><Icon Name="menu" /></span>
                 <span class="nav-ico nav-ico-x"><Icon Name="x" /></span>
             </label>
-            <span class="topbar-brand">RcloneFileWatcher</span>
+            <span class="topbar-brand">
+                <img class="brand-logo" src="logo.svg" width="26" height="26" alt="" />
+                <span class="brand-text">Rclone<b>FileWatcher</b></span>
+            </span>
             <span class="spacer"></span>
             <select class="lang-select" title="@L["lang.label"]"
                     onchange="if(this.value){window.location.href=this.value;}">
@@ -29,8 +32,11 @@
                     <option value="@CultureUrl(lang.Code)" selected="@IsCurrent(lang.Code)">@lang.Name</option>
                 }
             </select>
+            @* Cycles auto -> light -> dark; CSS shows the icon of the mode set on <html data-theme>. *@
             <button type="button" class="iconbtn" onclick="rfwToggleTheme()" title="@L["theme.toggle"]" aria-label="@L["theme.toggle"]">
-                <Icon Name="theme" />
+                <span class="theme-ico theme-ico-auto"><Icon Name="theme-auto" /></span>
+                <span class="theme-ico theme-ico-light"><Icon Name="theme-light" /></span>
+                <span class="theme-ico theme-ico-dark"><Icon Name="theme-dark" /></span>
             </button>
         </div>
         <article class="content">

@@ -7,7 +7,7 @@
   "nav.logout": "Wyloguj",
   "nav.security": "Bezpieczeństwo",
   "nav.menu": "Menu",
-  "theme.toggle": "Jasny/ciemny motyw",
+  "theme.toggle": "Motyw: auto / jasny / ciemny",
   "lang.label": "Język",
 
   "sec.intro": "Kontrola dostępu do GUI. Hasło przechowywane jest jako hash (PBKDF2) w pliku gui-auth.json.",

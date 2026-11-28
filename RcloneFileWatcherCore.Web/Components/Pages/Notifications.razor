@@ -13,7 +13,9 @@
 
 <PageTitle>@L["nav.notifications"] — RcloneFileWatcher</PageTitle>
 
-<h1>@L["nav.notifications"]</h1>
+<header class="page-header">
+    <h1>@L["nav.notifications"]</h1>
+</header>
 
 <p class="muted">@L["notif.intro"]</p>
 
@@ -21,7 +23,7 @@
 
 @if (_model is not null)
 {
-    <section class="form-section">
+    <section class="card form-section">
         <div class="form-grid">
             <label class="checkbox">
                 <input type="checkbox" @bind="_model.Enabled" /> @L["notif.enabled"]
@@ -33,7 +35,7 @@
         </div>
     </section>
 
-    <section class="form-section">
+    <section class="card form-section">
         <h2>@L["notif.smtpTitle"]</h2>
         <div class="form-grid">
             <label>
@@ -68,10 +70,10 @@
         </div>
     </section>
 
-    <section class="form-section">
+    <section class="card form-section">
         <div class="section-head">
             <h2>@L.F("notif.recipients", _model.Recipients.Count)</h2>
-            <button class="btn btn-sm" @onclick="AddRecipient">@L["notif.addRecipient"]</button>
+            <button class="btn btn-sm btn-primary" @onclick="AddRecipient">@L["notif.addRecipient"]</button>
         </div>
 
         @if (_model.Recipients.Count == 0)
@@ -103,10 +105,10 @@
                         <span class="lbl">@L["notif.publicKey"]
                             @if (!string.IsNullOrWhiteSpace(r.PublicKey))
                             {
-                                <span class="badge badge-ok">@L["notif.keySet"]</span>
+                                <span class="chip pos">@L["notif.keySet"]</span>
                             }
                         </span>
-                        <button class="btn btn-sm btn-secondary" @onclick="() => FetchKey(index)" disabled="@_busy">@L["notif.fetchKey"]</button>
+                        <button class="btn btn-sm" @onclick="() => FetchKey(index)" disabled="@_busy">@L["notif.fetchKey"]</button>
                     </div>
                     <textarea rows="4" @bind="r.PublicKey" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"></textarea>
                 }
@@ -114,9 +116,9 @@
         }
     </section>
 
-    <div class="actions">
-        <button class="btn" @onclick="Save">@L["notif.save"]</button>
-        <button class="btn btn-secondary" @onclick="TestSend" disabled="@_busy">@L["notif.test"]</button>
+    <div class="page-actions">
+        <button class="btn btn-primary" @onclick="Save">@L["notif.save"]</button>
+        <button class="btn" @onclick="TestSend" disabled="@_busy">@L["notif.test"]</button>
     </div>
 }
 

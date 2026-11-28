@@ -1,7 +1,7 @@
 @* Shared success/error status banner used by the Dashboard, Configuration and Security pages. *@
 @if (!string.IsNullOrEmpty(Message))
 {
-    <div class="alert @(Success ? "alert-ok" : "alert-err")">
+    <div class="alert @(Success ? "pos" : "neg")" role="status">
         <Icon Name="@(Success ? "success" : "error")" />
         <span>@Message</span>
     </div>

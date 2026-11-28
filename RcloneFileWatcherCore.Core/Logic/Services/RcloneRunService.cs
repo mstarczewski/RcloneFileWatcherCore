@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -27,9 +28,17 @@ namespace RcloneFileWatcherCore.Logic.Services
         /// <summary>True while at least one rclone/script process is running.</summary>
         public bool AnyRunning => !_running.IsEmpty;
 
+        private int _cancelGeneration;
+
+        /// <inheritdoc />
+        public int CancelGeneration => Volatile.Read(ref _cancelGeneration);
+
         /// <summary>Hard-stops every running rclone/script process (and its children).</summary>
         public void CancelRunning()
         {
+            // Bump first, so a job that is between two rclone invocations sees the request too.
+            Interlocked.Increment(ref _cancelGeneration);
+
             foreach (var process in _running.Values)
             {
                 try
@@ -108,7 +117,27 @@ namespace RcloneFileWatcherCore.Logic.Services
             // otherwise it logs to stderr. To surface rclone's messages in our log/GUI either way,
             // we capture stdout/stderr AND, when a --log-file is configured, tail that file live.
             var logFilePath = ExtractFlagValue(arguments, "--log-file");
+            var tailLogFile = !string.IsNullOrWhiteSpace(logFilePath) && logFilePath != "-";
 
+            // rclone appends to an existing --log-file. Remember where this run's output starts so
+            // the tail doesn't replay earlier runs (a fixed file name would otherwise re-log every
+            // old line - and re-raise every old error - on each sync).
+            long logStartOffset = 0;
+            if (tailLogFile)
+            {
+                try
+                {
+                    var existing = new FileInfo(logFilePath);
+                    if (existing.Exists)
+                        logStartOffset = existing.Length;
+                }
+                catch { /* unreadable now - the tail reports it if it still is */ }
+            }
+
+            // rclone reads and writes UTF-8. Without explicit encodings .NET uses the console/ANSI
+            // code page on Windows, which corrupts non-ASCII file names in the stdin filter list
+            // (so they never match) and in the captured output.
+            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
             var startInfo = new ProcessStartInfo
             {
                 FileName = RclonePlaceholders.Expand(exe, now),
@@ -116,8 +145,12 @@ namespace RcloneFileWatcherCore.Logic.Services
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 RedirectStandardInput = includeFromStdin != null,
+                StandardOutputEncoding = utf8,
+                StandardErrorEncoding = utf8,
                 CreateNoWindow = true
             };
+            if (includeFromStdin != null)
+                startInfo.StandardInputEncoding = utf8;
             foreach (var arg in arguments)
                 startInfo.ArgumentList.Add(arg);
 
@@ -155,11 +188,11 @@ namespace RcloneFileWatcherCore.Logic.Services
 
                 Task tailTask = null;
                 CancellationTokenSource tailCts = null;
-                if (!string.IsNullOrWhiteSpace(logFilePath) && logFilePath != "-")
+                if (tailLogFile)
                 {
                     tailCts = new CancellationTokenSource();
                     var token = tailCts.Token;
-                    tailTask = Task.Run(() => TailLogFile(logFilePath, token));
+                    tailTask = Task.Run(() => TailLogFile(logFilePath, logStartOffset, token));
                 }
 
                 process.WaitForExit();
@@ -189,12 +222,12 @@ namespace RcloneFileWatcherCore.Logic.Services
             }
         }
 
-        private void TailLogFile(string path, CancellationToken ct)
+        private void TailLogFile(string path, long startOffset, CancellationToken ct)
         {
             try
             {
-                // The file name carries {datetime}, so it's unique per run - wait for rclone to
-                // create it, then read it from the start until the process exits.
+                // Wait for rclone to create the file (a per-run {datetime} name doesn't exist yet),
+                // then read from where this run started writing until the process exits.
                 var waited = 0;
                 while (!File.Exists(path) && !ct.IsCancellationRequested && waited < 5000)
                 {
@@ -206,6 +239,10 @@ namespace RcloneFileWatcherCore.Logic.Services
 
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                     FileShare.ReadWrite | FileShare.Delete);
+                // Skip what earlier runs wrote. A file shorter than the remembered offset was
+                // rotated or truncated in between, so it is read from the beginning.
+                if (startOffset > 0 && stream.Length >= startOffset)
+                    stream.Seek(startOffset, SeekOrigin.Begin);
                 using var reader = new StreamReader(stream);
 
                 while (true)

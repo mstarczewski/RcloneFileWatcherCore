@@ -132,12 +132,20 @@ namespace RcloneFileWatcherCore.App
                 var enabledPaths = config.Path?.Where(p => p.Enabled).ToList() ?? new List<PathDTO>();
                 var processes = BuildProcesses(config, enabledPaths);
                 var watcher = new FileWatcherService(_logger, _fileDTOs, enabledPaths);
-                var scheduler = new Scheduler(_logger, processes, config, _jobGate);
+                var scheduler = new Scheduler(_logger, processes, config, _jobGate, startupUpdateCheck: runStartupSync);
 
                 // Start the watcher first: if a watched path is invalid it throws here, before
                 // we publish the instances or enable the timer. Initial start lets it propagate
                 // (the console treats a bad config as fatal); the reload path catches it.
-                watcher.Start();
+                try
+                {
+                    watcher.Start();
+                }
+                catch
+                {
+                    scheduler.Dispose();
+                    throw;
+                }
 
                 _watcher = watcher;
                 _scheduler = scheduler;
@@ -145,11 +153,34 @@ namespace RcloneFileWatcherCore.App
                 _status.MarkWatcherStarted(enabledPaths.Select(p => p.WatchingPath).ToList());
                 _logger.Log(LogLevel.Information, "Watcher started");
 
-                if (runStartupSync)
-                    _scheduler.RunStartupSyncIfNeeded();
-
                 _scheduler.SetTimer();
                 _running = true;
+
+                // The startup full sync can take hours. Run it in the background instead of inside
+                // Start(): held here it blocked this lock and the host's startup (the web GUI only
+                // starts listening once every hosted service has started), and it froze the
+                // dashboard when the watcher was started from the GUI. It still takes the job gate,
+                // so it never overlaps a scheduled or manual run.
+                if (runStartupSync)
+                    Task.Run(() => RunStartupSync(scheduler));
+            }
+        }
+
+        private void RunStartupSync(Scheduler scheduler)
+        {
+            try
+            {
+                // Skip if the runtime was stopped or reloaded before this got to run.
+                lock (_lock)
+                {
+                    if (!ReferenceEquals(_scheduler, scheduler))
+                        return;
+                }
+                scheduler.RunStartupSyncIfNeeded();
+            }
+            catch (Exception ex)
+            {
+                _logger.Log(LogLevel.Error, "Startup full sync failed", ex);
             }
         }
 

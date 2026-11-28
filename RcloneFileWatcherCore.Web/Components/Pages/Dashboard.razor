@@ -19,14 +19,13 @@
 
 <PageTitle>@L["nav.dashboard"] — RcloneFileWatcher</PageTitle>
 
-<div class="page-head">
-    <h1>@L["nav.dashboard"]</h1>
-    <span class="live-dot" title="@L["nav.dashboard"]"></span>
-</div>
+<header class="page-header">
+    <h1>@L["nav.dashboard"] <span class="live-dot" title="@L["nav.dashboard"]"></span></h1>
+</header>
 
 @if (DryRunActive())
 {
-    <div class="alert alert-warn">
+    <div class="alert warn">
         <Icon Name="warning" />
         <span>@L["dash.dryRunWarning"]</span>
     </div>
@@ -34,7 +33,7 @@
 
 @if (DisabledCount() is var disabled && disabled > 0)
 {
-    <div class="alert alert-warn">
+    <div class="alert warn">
         <Icon Name="warning" />
         <span>@L.F("dash.disabledWarning", disabled)</span>
     </div>
@@ -46,25 +45,28 @@
 }
 else
 {
-    <div class="cards">
-        <div class="card">
-            <div class="card-label">@L["dash.watcher"]</div>
-            <div class="card-value @(_status.WatcherRunning ? "ok" : "warn")">
-                <Icon Name="@(_status.WatcherRunning ? "success" : "warning")" Size="20" />
+    <div class="grid grid-4">
+        <div class="card kpi">
+            <span class="kpi-icon"><Icon Name="eye" /></span>
+            <div class="kpi-label">@L["dash.watcher"]</div>
+            <div class="kpi-value text @(_status.WatcherRunning ? "pos" : "warn")">
                 @(_status.WatcherRunning ? L["dash.running"] : L["dash.stopped"])
             </div>
         </div>
-        <div class="card">
-            <div class="card-label">@L["dash.queued"]</div>
-            <div class="card-value">@_status.PendingChanges</div>
+        <div class="card kpi">
+            <span class="kpi-icon"><Icon Name="queue" /></span>
+            <div class="kpi-label">@L["dash.queued"]</div>
+            <div class="kpi-value">@_status.PendingChanges</div>
         </div>
-        <div class="card">
-            <div class="card-label">@L["dash.watchedPaths"]</div>
-            <div class="card-value">@(_status.WatchedPaths?.Count ?? 0)</div>
+        <div class="card kpi">
+            <span class="kpi-icon"><Icon Name="folder" /></span>
+            <div class="kpi-label">@L["dash.watchedPaths"]</div>
+            <div class="kpi-value">@(_status.WatchedPaths?.Count ?? 0)</div>
         </div>
-        <div class="card">
-            <div class="card-label">@L["dash.startedUtc"]</div>
-            <div class="card-value small">@(_status.StartedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</div>
+        <div class="card kpi">
+            <span class="kpi-icon"><Icon Name="clock" /></span>
+            <div class="kpi-label">@L["dash.startedUtc"]</div>
+            <div class="kpi-value sm">@(_status.StartedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</div>
         </div>
     </div>
 
@@ -72,30 +74,30 @@ else
 
     <StatusAlert Message="@_message" Success="_success" />
 
-    <div class="actions">
+    <div class="page-actions">
         @{
             var rcloneBusy = _jobBusy || _status.RcloneRunning;
         }
         @if (_status.WatcherRunning)
         {
-            <button class="btn btn-secondary" @onclick="StopWatcher" disabled="@rcloneBusy"><Icon Name="stop" Size="16" /> @L["dash.stopWatcher"]</button>
+            <button class="btn" @onclick="StopWatcher" disabled="@rcloneBusy"><Icon Name="stop" Size="16" /> @L["dash.stopWatcher"]</button>
         }
         else
         {
-            <button class="btn" @onclick="StartWatcher"><Icon Name="play" Size="16" /> @L["dash.startWatcher"]</button>
+            <button class="btn btn-primary" @onclick="StartWatcher"><Icon Name="play" Size="16" /> @L["dash.startWatcher"]</button>
         }
-        <button class="btn" @onclick="SyncNow" disabled="@(!_status.WatcherRunning || rcloneBusy)"><Icon Name="refresh" Size="16" /> @L["dash.syncNow"]</button>
-        <button class="btn" @onclick="FullSyncNow" disabled="@(!_status.WatcherRunning || rcloneBusy)"><Icon Name="refresh" Size="16" /> @L["dash.fullSync"]</button>
+        <button class="btn btn-primary" @onclick="SyncNow" disabled="@(!_status.WatcherRunning || rcloneBusy)"><Icon Name="refresh" Size="16" /> @L["dash.syncNow"]</button>
+        <button class="btn btn-primary" @onclick="FullSyncNow" disabled="@(!_status.WatcherRunning || rcloneBusy)"><Icon Name="refresh" Size="16" /> @L["dash.fullSync"]</button>
         @if (rcloneBusy)
         {
-            <button class="btn btn-abort" @onclick="StopRclone"><Icon Name="stop" Size="16" /> @L["dash.stopRclone"]</button>
+            <button class="btn btn-danger-fill" @onclick="StopRclone"><Icon Name="stop" Size="16" /> @L["dash.stopRclone"]</button>
         }
     </div>
 
     <div class="section-head">
         <h2>@L["dash.queuePreview"]</h2>
-        <button class="btn btn-sm btn-secondary" @onclick="ToggleQueue">
-            <Icon Name="logs" Size="14" /> @(_showQueue ? L["dash.queueToggleHide"] : L["dash.queueToggleShow"])
+        <button class="btn btn-sm" @onclick="ToggleQueue">
+            <Icon Name="logs" Size="16" /> @(_showQueue ? L["dash.queueToggleHide"] : L["dash.queueToggleShow"])
         </button>
     </div>
     @if (_showQueue)
@@ -135,8 +137,8 @@ else
 
     <div class="section-head">
         <h2>@L["dash.rcloneTitle"]</h2>
-        <button class="btn btn-sm btn-secondary" @onclick="RefreshProbesAsync" disabled="@_probing">
-            <Icon Name="refresh" Size="14" /> @L["dash.rcloneRefresh"]
+        <button class="btn btn-sm" @onclick="RefreshProbesAsync" disabled="@_probing">
+            <Icon Name="refresh" Size="16" /> @L["dash.rcloneRefresh"]
         </button>
     </div>
     @if (_rcloneProbes is null)
@@ -156,11 +158,11 @@ else
                     <code>@probe.Path</code>
                     @if (probe.Available)
                     {
-                        <span class="badge badge-ok">@probe.Version</span>
+                        <span class="chip pos">@probe.Version</span>
                     }
                     else
                     {
-                        <span class="badge badge-off">@L["dash.rcloneNotFound"]</span>
+                        <span class="chip warn">@L["dash.rcloneNotFound"]</span>
                         @if (!string.IsNullOrWhiteSpace(probe.Error))
                         {
                             <span class="muted"> — @probe.Error</span>

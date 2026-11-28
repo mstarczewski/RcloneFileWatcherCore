@@ -15,10 +15,19 @@ namespace RcloneFileWatcherCore.Tests.Services
         private static RcloneFullSyncService Create(Mock<IBatchExecutionService> runner)
             => new RcloneFullSyncService(new Mock<ILogger>().Object, runner.Object);
 
+        // A runner whose rclone invocations all succeed (a bare mock returns false = failed run).
+        private static Mock<IBatchExecutionService> SucceedingRunner()
+        {
+            var runner = new Mock<IBatchExecutionService>();
+            runner.Setup(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>())).Returns(true);
+            runner.Setup(x => x.ExecuteBatch(It.IsAny<string>())).Returns(true);
+            return runner;
+        }
+
         [TestMethod]
         public void Managed_RunsEachCommandWithoutIncludeFrom()
         {
-            var runner = new Mock<IBatchExecutionService>();
+            var runner = SucceedingRunner();
             var service = Create(runner);
             var config = new ConfigDTO
             {
@@ -54,7 +63,7 @@ namespace RcloneFileWatcherCore.Tests.Services
         [TestMethod]
         public void Managed_SkipsDisabledCommands()
         {
-            var runner = new Mock<IBatchExecutionService>();
+            var runner = SucceedingRunner();
             var service = Create(runner);
             var config = new ConfigDTO
             {
@@ -96,7 +105,7 @@ namespace RcloneFileWatcherCore.Tests.Services
         [TestMethod]
         public void Script_RunsBatch()
         {
-            var runner = new Mock<IBatchExecutionService>();
+            var runner = SucceedingRunner();
             var service = Create(runner);
             var config = new ConfigDTO
             {
@@ -109,6 +118,67 @@ namespace RcloneFileWatcherCore.Tests.Services
             Assert.IsTrue(result);
             runner.Verify(x => x.ExecuteBatch("/opt/fullsync.sh"), Times.Once);
             runner.Verify(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>()), Times.Never);
+        }
+
+        [TestMethod]
+        public void Managed_FailedCommand_ReportsFailure_ButStillRunsTheOthers()
+        {
+            var runner = new Mock<IBatchExecutionService>();
+            runner.Setup(x => x.ExecuteCommand(It.Is<RcloneCommandDTO>(c => c.Source == "/a"), null, It.IsAny<IReadOnlyList<string>>())).Returns(false);
+            runner.Setup(x => x.ExecuteCommand(It.Is<RcloneCommandDTO>(c => c.Source == "/b"), null, It.IsAny<IReadOnlyList<string>>())).Returns(true);
+            var service = Create(runner);
+            var config = new ConfigDTO
+            {
+                FullSyncMode = SyncMode.Managed,
+                FullSyncCommands = new List<RcloneCommandDTO>
+                {
+                    new RcloneCommandDTO { Command = "sync", Source = "/a", Destination = "r:a" },
+                    new RcloneCommandDTO { Command = "sync", Source = "/b", Destination = "r:b" },
+                }
+            };
+
+            var result = service.Execute(config);
+
+            Assert.IsFalse(result); // rclone failed, so the job must not report success
+            runner.Verify(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), null, It.IsAny<IReadOnlyList<string>>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public void Managed_StopRequest_SkipsTheRemainingCommands()
+        {
+            var runner = new Mock<IBatchExecutionService>();
+            var generation = 0;
+            runner.SetupGet(x => x.CancelGeneration).Returns(() => generation);
+            // "Stop rclone" arrives while the first command runs: it is killed (returns false).
+            runner.Setup(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), null, It.IsAny<IReadOnlyList<string>>()))
+                .Callback(() => generation++)
+                .Returns(false);
+            var service = Create(runner);
+            var config = new ConfigDTO
+            {
+                FullSyncMode = SyncMode.Managed,
+                FullSyncCommands = new List<RcloneCommandDTO>
+                {
+                    new RcloneCommandDTO { Command = "sync", Source = "/a", Destination = "r:a" },
+                    new RcloneCommandDTO { Command = "sync", Source = "/b", Destination = "r:b" },
+                    new RcloneCommandDTO { Command = "sync", Source = "/c", Destination = "r:c" },
+                }
+            };
+
+            var result = service.Execute(config);
+
+            Assert.IsFalse(result);
+            runner.Verify(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), null, It.IsAny<IReadOnlyList<string>>()), Times.Once);
+        }
+
+        [TestMethod]
+        public void Script_FailedBatch_ReportsFailure()
+        {
+            var runner = new Mock<IBatchExecutionService>(); // ExecuteBatch returns false
+            var service = Create(runner);
+            var config = new ConfigDTO { FullSyncMode = SyncMode.Script, RunOneTimeFullStartupSyncBatch = "/opt/fullsync.sh" };
+
+            Assert.IsFalse(service.Execute(config));
         }
     }
 }

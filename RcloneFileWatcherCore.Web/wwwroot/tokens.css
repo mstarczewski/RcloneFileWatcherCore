@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Blueprint Clear — Uniwersalne tokeny i baza wizualna
+   Typografia: Barlow + Barlow Semi Condensed + IBM Plex Mono (lokalne .woff2)
+   ========================================================================== */
+
+/* --- 0. Czcionki lokalne (SIL OFL 1.1, latin + latin-ext) --- */
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/barlow-400-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/barlow-400-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('fonts/barlow-400-italic-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('fonts/barlow-400-italic-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/barlow-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/barlow-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/barlow-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/barlow-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/barlow-700-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/barlow-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-700-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('fonts/barlow-semi-condensed-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/ibm-plex-mono-400-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('fonts/ibm-plex-mono-400-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/ibm-plex-mono-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('fonts/ibm-plex-mono-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/ibm-plex-mono-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/ibm-plex-mono-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+
+/* --- 1. Motyw jasny (domyślny) --- */
+:root,
+:root[data-theme="light"] {
+  --font: "Barlow", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-heading: "Barlow Semi Condensed", "Barlow", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --radius: 4px;
+  --radius-sm: 2px;
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 60px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  --bg: #FAF9F6;
+  --surface: #F0EFEA;
+  --surface-2: #E6E4DD;
+  --surface-3: #DDDAD0;
+  --border: #CFCBC2;
+
+  --text: #1C1E21;
+  --text-2: #4A4F55;
+  --muted: #5E6368;
+
+  /* Akcent główny (domyślnie Kobalt — podmień wg tabeli 3.3 dla innej domeny) */
+  --accent: #1D3B6E;
+  --accent-2: #2B549A;
+  --accent-soft: #EBF0F9;
+  --on-accent: #FAF9F6;
+
+  /* Kolory semantyczne */
+  --pos: #165B3F;
+  --pos-soft: #E7F4EE;
+  --neg: #8F2424;
+  --neg-soft: #F9EBEB;
+  --warn: #7A460A;
+  --warn-soft: #FCF2E3;
+  --info: #164B70;
+  --info-soft: #EAF3F9;
+  --brand-accent: #8F2424;
+  --brand-accent-2: #B8423A;
+
+  --shadow: 0 1px 2px rgb(28 30 33 / 5%), 0 4px 14px rgb(28 30 33 / 6%);
+  --shadow-lg: 0 10px 36px rgb(28 30 33 / 12%);
+
+  --sidebar-bg: #141B26;
+  --sidebar-text: #D0D7E2;
+  --sidebar-muted: #7F8EA3;
+  --sidebar-active: rgb(147 197 253 / 16%);
+
+  /* Wykresy */
+  --chart-1: #2B549A; --chart-2: #1F7A52; --chart-3: #B4690E; --chart-4: #B03030;
+  --chart-5: #6D4FA8; --chart-6: #0E7490; --chart-7: #A33F73; --chart-8: #8A5A0B;
+  --chart-9: #0F766E; --chart-10: #5E7FB8; --chart-11: #4A4F55;
+  --chart-axis-label: #4B5563;
+  --chart-axis-line: #D1D5DB;
+  --chart-grid-line: #E5E7EB;
+  color-scheme: light;
+}
+
+/* --- 2. Motyw ciemny --- */
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1E1E1E;
+  --surface-2: #191919;
+  --surface-3: #262626;
+  --border: #333333;
+
+  --text: #E6E6E6;
+  --text-2: #B0B0B0;
+  --muted: #9A9A9A;
+
+  --accent: #93C5FD;
+  --accent-2: #BFDBFE;
+  --accent-soft: #162338;
+  --on-accent: #0F1A2C;
+
+  --pos: #6EE7B7;
+  --pos-soft: #113326;
+  --neg: #FF9E9B;
+  --neg-soft: #3B1818;
+  --warn: #FCD34D;
+  --warn-soft: #382B0E;
+  --info: #7DD3FC;
+  --info-soft: #112A38;
+  --brand-accent: #FF9E9B;
+  --brand-accent-2: #FFC9C6;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 4px 18px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 10px 40px rgb(0 0 0 / 45%);
+
+  --sidebar-bg: #171717;
+  --sidebar-text: #C8C8C8;
+  --sidebar-muted: #8F8F8F;
+  --sidebar-active: rgb(147 197 253 / 14%);
+
+  --chart-1: #93C5FD; --chart-2: #6EE7B7; --chart-3: #FCD34D; --chart-4: #FF9E9B;
+  --chart-5: #C4B5FD; --chart-6: #7DD3FC; --chart-7: #F0ABFC; --chart-8: #FDBA74;
+  --chart-9: #5EEAD4; --chart-10: #BEF264; --chart-11: #B0B0B0;
+  --chart-axis-label: #D1D5DB;
+  --chart-axis-line: #374151;
+  --chart-grid-line: #282F3C;
+  color-scheme: dark;
+}
+
+/* --- 3. Tryb systemowy (data-theme="auto") --- */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #121212; --surface: #1E1E1E; --surface-2: #191919; --surface-3: #262626; --border: #333333;
+    --text: #E6E6E6; --text-2: #B0B0B0; --muted: #9A9A9A;
+    --accent: #93C5FD; --accent-2: #BFDBFE; --accent-soft: #162338; --on-accent: #0F1A2C;
+    --pos: #6EE7B7; --pos-soft: #113326; --neg: #FF9E9B; --neg-soft: #3B1818;
+    --warn: #FCD34D; --warn-soft: #382B0E; --info: #7DD3FC; --info-soft: #112A38;
+    --brand-accent: #FF9E9B; --brand-accent-2: #FFC9C6;
+    --shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 4px 18px rgb(0 0 0 / 30%);
+    --shadow-lg: 0 10px 40px rgb(0 0 0 / 45%);
+    --sidebar-bg: #171717; --sidebar-text: #C8C8C8; --sidebar-muted: #8F8F8F;
+    --sidebar-active: rgb(147 197 253 / 14%);
+    --chart-1: #93C5FD; --chart-2: #6EE7B7; --chart-3: #FCD34D; --chart-4: #FF9E9B;
+    --chart-5: #C4B5FD; --chart-6: #7DD3FC; --chart-7: #F0ABFC; --chart-8: #FDBA74;
+    --chart-9: #5EEAD4; --chart-10: #BEF264; --chart-11: #B0B0B0;
+    --chart-axis-label: #D1D5DB; --chart-axis-line: #374151; --chart-grid-line: #282F3C;
+    color-scheme: dark;
+  }
+}
+
+/* --- 4. Wariant wizytówkowy / Landing (data-theme="blueprint") --- */
+:root[data-theme="blueprint"] {
+  --bg: #070C18;
+  --surface: #0E1830;
+  --surface-2: #0A1224;
+  --surface-3: #132A52;
+  --border: rgb(147 197 253 / 16%);
+  --text: #FAF9F6;
+  --text-2: #C5CFE0;
+  --muted: #8494AF;
+  --accent: #93C5FD;
+  --accent-2: #BFDBFE;
+  --accent-soft: rgb(58 108 192 / 22%);
+  --on-accent: #0B1730;
+  --pos: #6EE7B7; --neg: #FF9E9B; --warn: #FCD34D; --info: #7DD3FC;
+  --brand-accent: #FF9E9B; --brand-accent-2: #FFC9C6;
+  color-scheme: dark;
+}
+
+/* --- 5. Baza typograficzna i kluczowe wzorce --- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: 0.015em;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+code, .num, .tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+:is(.pos, .neg, .warn, a) { font-weight: 500; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+.warn { color: var(--warn); }
+.muted { color: var(--muted); }

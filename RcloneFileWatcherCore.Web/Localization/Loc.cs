@@ -108,7 +108,7 @@ namespace RcloneFileWatcherCore.Web.Localization
             ["nav.logout"] = "Log out",
             ["nav.security"] = "Security",
             ["nav.menu"] = "Menu",
-            ["theme.toggle"] = "Light/dark theme",
+            ["theme.toggle"] = "Theme: auto / light / dark",
             ["lang.label"] = "Language",
 
             ["sec.intro"] = "Control access to this GUI. The password is stored hashed (PBKDF2) in gui-auth.json.",

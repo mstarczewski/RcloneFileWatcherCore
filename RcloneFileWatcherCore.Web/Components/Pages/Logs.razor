@@ -10,7 +10,9 @@
 
 <PageTitle>@L["nav.logs"] — RcloneFileWatcher</PageTitle>
 
-<h1>@L["nav.logs"]</h1>
+<header class="page-header">
+    <h1>@L["nav.logs"]</h1>
+</header>
 
 <div class="toolbar">
     <label>
@@ -28,14 +30,14 @@
     </label>
     <span class="spacer"></span>
     <span class="muted">@L.F("log.entries", _filtered.Count, _lines.Count)</span>
-    <button class="btn btn-sm" @onclick="Download" disabled="@(_lines.Count == 0)">@L["log.download"]</button>
-    <button class="btn btn-sm" @onclick="Clear">@L["log.clear"]</button>
+    <button class="btn btn-sm btn-primary" @onclick="Download" disabled="@(_lines.Count == 0)">@L["log.download"]</button>
+    <button class="btn btn-sm btn-primary" @onclick="Clear">@L["log.clear"]</button>
 </div>
 
 @if (_keptErrors.Count > 0)
 {
     <div class="errors-head">
-        <strong class="card-value warn">@L.F("log.errorsTitle", _keptErrors.Count)</strong>
+        <strong class="neg">@L.F("log.errorsTitle", _keptErrors.Count)</strong>
         <button class="btn btn-sm btn-danger" @onclick="ClearErrors">@L["log.clearErrors"]</button>
     </div>
     <pre class="log-view log-errors">@string.Join("\n", _keptErrors)</pre>

@@ -10,6 +10,7 @@ using RcloneFileWatcherCore.Status;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 
 namespace RcloneFileWatcherCore.Tests.App
 {
@@ -63,6 +64,93 @@ namespace RcloneFileWatcherCore.Tests.App
 
             File.Delete(configFile);
             Directory.Delete(watchDir, recursive: true);
+        }
+
+        [TestMethod]
+        public void Start_DoesNotWaitForTheStartupFullSync()
+        {
+            // Arrange: a startup full sync that keeps running until the test releases it.
+            // Not disposed on purpose: the background sync may still be leaving Wait() when the
+            // test method returns.
+            var syncStarted = new ManualResetEventSlim();
+            var releaseSync = new ManualResetEventSlim();
+            var runnerMock = new Mock<IBatchExecutionService>();
+            runnerMock.Setup(x => x.ExecuteBatch("fullsync.sh"))
+                .Callback(() => { syncStarted.Set(); releaseSync.Wait(10000); })
+                .Returns(true);
+
+            var logger = new Logger();
+            var fileDTOs = new ConcurrentDictionary<string, FileDTO>();
+            var status = new StatusService(fileDTOs, runnerMock.Object);
+            var configFile = Path.GetTempFileName();
+            var configService = new ConfigService(
+                new ConfigDTO { RunOneTimeFullStartupSync = true, RunOneTimeFullStartupSyncBatch = "fullsync.sh" },
+                configFile, logger);
+            using var controller = new RuntimeController(logger, new FileSystemService(), runnerMock.Object, status, configService, fileDTOs);
+
+            try
+            {
+                // Act: Start() must return while the full sync is still in progress.
+                controller.Start();
+
+                // Assert: the sync runs in the background and the runtime is already usable.
+                Assert.IsTrue(syncStarted.Wait(10000), "The startup full sync did not start.");
+                Assert.IsFalse(releaseSync.IsSet);
+                Assert.IsTrue(controller.IsRunning);
+                Assert.IsTrue(status.GetStatus().WatcherRunning);
+            }
+            finally
+            {
+                releaseSync.Set();
+                controller.Stop();
+                File.Delete(configFile);
+            }
+        }
+
+        [TestMethod]
+        public void InvalidPathInNewConfig_LeavesTheWatcherStopped_AndRecoversOnTheNextSave()
+        {
+            var logger = new Logger();
+            var runner = new Mock<IBatchExecutionService>().Object;
+            var fileDTOs = new ConcurrentDictionary<string, FileDTO>();
+            var status = new StatusService(fileDTOs, runner);
+            var goodDir = Directory.CreateTempSubdirectory().FullName;
+            var missingDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            var configFile = Path.GetTempFileName();
+            var configService = new ConfigService(new ConfigDTO { RunOneTimeFullStartupSync = false }, configFile, logger);
+            using var controller = new RuntimeController(logger, new FileSystemService(), runner, status, configService, fileDTOs);
+
+            try
+            {
+                controller.Start();
+
+                // A valid path followed by one that does not exist: the reload fails as a whole.
+                configService.Save(new ConfigDTO
+                {
+                    RunOneTimeFullStartupSync = false,
+                    Path = new List<PathDTO>
+                    {
+                        new PathDTO { WatchingPath = goodDir, RcloneFilesFromPath = "files-from.txt" },
+                        new PathDTO { WatchingPath = missingDir, RcloneFilesFromPath = "files-from.txt" }
+                    }
+                });
+                Assert.IsFalse(controller.IsRunning);
+                Assert.IsFalse(status.GetStatus().WatcherRunning);
+
+                // Fixing the config and saving again brings the watcher back without a restart.
+                configService.Save(new ConfigDTO
+                {
+                    RunOneTimeFullStartupSync = false,
+                    Path = new List<PathDTO> { new PathDTO { WatchingPath = goodDir, RcloneFilesFromPath = "files-from.txt" } }
+                });
+                Assert.IsTrue(controller.IsRunning);
+            }
+            finally
+            {
+                controller.Stop();
+                File.Delete(configFile);
+                Directory.Delete(goodDir, recursive: true);
+            }
         }
     }
 }

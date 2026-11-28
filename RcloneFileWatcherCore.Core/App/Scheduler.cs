@@ -17,11 +17,16 @@ namespace RcloneFileWatcherCore.App
         private readonly Dictionary<Enums.ProcessCode, IRcloneJobService> _processDictionary;
         private readonly object _jobGate;
         private DateTime? _nextfullSyncAfter;
+        // CheckUpdateHours = 0 means "check only at startup": one check on the first tick.
+        private bool _startupUpdateCheckPending;
 
-        public Scheduler(ILogger logger, Dictionary<Enums.ProcessCode, IRcloneJobService> processDictionary, ConfigDTO configDTO, object jobGate)
+        /// <param name="startupUpdateCheck">False when the scheduler is rebuilt for a live config
+        /// reload, so saving the configuration doesn't count as an application start.</param>
+        public Scheduler(ILogger logger, Dictionary<Enums.ProcessCode, IRcloneJobService> processDictionary, ConfigDTO configDTO, object jobGate, bool startupUpdateCheck = true)
         {
             _processDictionary = processDictionary;
             _jobGate = jobGate;
+            _startupUpdateCheckPending = startupUpdateCheck;
             _logger = logger;
             _configDTO = configDTO;
             var intervalMs = Math.Max(1000, _configDTO.SyncIntervalSeconds * 1000);
@@ -108,13 +113,22 @@ namespace RcloneFileWatcherCore.App
         private void TryUpdateRclone()
         {
             var updateRclone = _configDTO?.UpdateRclone;
-            if (updateRclone?.Update == true &&
-                _dateTimeUpdate.AddHours(updateRclone.CheckUpdateHours) < DateTime.Now &&
-                _processDictionary.TryGetValue(Enums.ProcessCode.UpdateRclone, out var updateProcess))
-            {
-                _dateTimeUpdate = DateTime.Now;
-                updateProcess.Execute(_configDTO);
-            }
+            if (updateRclone?.Update != true ||
+                !_processDictionary.TryGetValue(Enums.ProcessCode.UpdateRclone, out var updateProcess))
+                return;
+
+            // With an interval, check every CheckUpdateHours. With 0 ("only at startup") check once
+            // on the first tick - comparing against the clock here would be true on every tick and
+            // run "rclone selfupdate" each sync interval.
+            var due = updateRclone.CheckUpdateHours > 0
+                ? _dateTimeUpdate.AddHours(updateRclone.CheckUpdateHours) < DateTime.Now
+                : _startupUpdateCheckPending;
+            if (!due)
+                return;
+
+            _startupUpdateCheckPending = false;
+            _dateTimeUpdate = DateTime.Now;
+            updateProcess.Execute(_configDTO);
         }
 
         private void TrySyncRclone()

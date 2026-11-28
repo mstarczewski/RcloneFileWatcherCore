@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace RcloneFileWatcherCore.Logic.Services
 {
@@ -32,7 +33,16 @@ namespace RcloneFileWatcherCore.Logic.Services
         /// decides whether to write them to a file or pipe them to rclone via stdin.
         /// </summary>
         public List<string> PrepareFilesToSync(string sourcePath, long lastTimeStamp)
+            => PrepareFilesToSync(sourcePath, lastTimeStamp, out _);
+
+        /// <summary>
+        /// Same as <see cref="PrepareFilesToSync(string, long)"/>, additionally returning the queue
+        /// entries that were taken for this run in <paramref name="taken"/> so the caller can put
+        /// them back if rclone fails.
+        /// </summary>
+        public List<string> PrepareFilesToSync(string sourcePath, long lastTimeStamp, out List<KeyValuePair<string, FileDTO>> taken)
         {
+            taken = new List<KeyValuePair<string, FileDTO>>();
             _logger.Log(LogLevel.Information, $"Prepare files to sync {sourcePath}");
             var rclonePath = _syncPathDTO.FirstOrDefault(x => x.WatchingPath == sourcePath);
             if (rclonePath == null)
@@ -57,16 +67,61 @@ namespace RcloneFileWatcherCore.Logic.Services
 
                 if (IsFileReady(item.Value.FullPath))
                 {
-                    string fileNameFinal = NormalizePath(item.Value.PathPreparedToSync);
+                    string fileNameFinal = ToFilterPattern(item.Value);
                     if (!string.IsNullOrEmpty(fileNameFinal))
                     {
                         filesToWrite.Add(fileNameFinal);
-                        _fileList.TryRemove(item.Key, out _);
+                        // Remove exactly the entry we read: if a newer event replaced it in the
+                        // meantime, that one stays queued for the next cycle.
+                        if (_fileList.TryRemove(item))
+                            taken.Add(item);
                     }
                 }
             }
 
             return filesToWrite.ToList();
+        }
+
+        /// <summary>
+        /// Turns a queued change into a line for rclone's --include-from. Every line is a glob
+        /// pattern there, so the literal path is escaped; a directory event keeps its "/**" suffix,
+        /// which is the only part meant as a wildcard.
+        /// </summary>
+        private static string ToFilterPattern(FileDTO file)
+        {
+            const string directorySuffix = "/**";
+            var path = NormalizePath(file.PathPreparedToSync);
+            if (string.IsNullOrEmpty(path))
+                return string.Empty;
+
+            if (file.NotifyFilters == NotifyFilters.DirectoryName && path.EndsWith(directorySuffix, StringComparison.Ordinal))
+                return EscapeGlob(path.Substring(0, path.Length - directorySuffix.Length)) + directorySuffix;
+
+            return EscapeGlob(path);
+        }
+
+        /// <summary>
+        /// Escapes the characters rclone's filter syntax treats specially (<c>\ * ? [ ] { }</c>) so
+        /// a file such as "Report [final].pdf" matches itself instead of being read as a character
+        /// class. A leading <c>#</c> or <c>;</c> is escaped too - rclone would otherwise skip the
+        /// whole line as a comment.
+        /// </summary>
+        public static string EscapeGlob(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return path;
+
+            var sb = new StringBuilder(path.Length + 8);
+            for (var i = 0; i < path.Length; i++)
+            {
+                var c = path[i];
+                var special = c is '\\' or '*' or '?' or '[' or ']' or '{' or '}'
+                    || (i == 0 && c is '#' or ';');
+                if (special)
+                    sb.Append('\\');
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         /// <summary>

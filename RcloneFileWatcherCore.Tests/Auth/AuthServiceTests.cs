@@ -58,14 +58,31 @@ namespace RcloneFileWatcherCore.Tests.Auth
         }
 
         [TestMethod]
-        public void CorruptFile_FallsBackToDefaults()
+        public void CorruptFile_LocksAccess_InsteadOfOpeningIt()
         {
             File.WriteAllText(_path, "{ this is not valid json ");
 
             var auth = new AuthService(_path);
 
-            Assert.IsFalse(auth.Enabled);
+            // An unreadable file must not silently turn a password-protected GUI into an open one.
+            Assert.IsTrue(auth.Enabled);
             Assert.IsFalse(auth.HasPassword);
+            Assert.IsFalse(auth.Verify("anything"));
+        }
+
+        [TestMethod]
+        public void FailedWrite_Throws_AndKeepsThePreviousState()
+        {
+            // A path inside a directory that does not exist cannot be written.
+            var unwritable = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "gui-auth.json");
+            var auth = new AuthService(unwritable);
+
+            Assert.ThrowsException<DirectoryNotFoundException>(() => auth.SetPassword("s3cret1"));
+            Assert.ThrowsException<DirectoryNotFoundException>(() => auth.SetEnabled(true));
+
+            // Nothing was persisted, so nothing may be in effect either.
+            Assert.IsFalse(auth.HasPassword);
+            Assert.IsFalse(auth.Enabled);
         }
 
         [TestMethod]

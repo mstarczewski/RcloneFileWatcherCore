@@ -1,70 +1,255 @@
+/* ==========================================================================
+   RcloneFileWatcher GUI - components on the "Blueprint Clear" design system.
+
+   Colours, fonts, radii and the typographic base come from tokens.css (copied
+   verbatim from docs/brandbook.md, section 9). The rules below implement the
+   layout and component standards of sections 6-8. Colour literals appear only
+   where the brandbook fixes a value for the always-dark sidebar.
+   ========================================================================== */
+
+/* ---------- 1. Base ---------- */
 :root {
-    --bg: #1e1f23;
-    --panel: #26282e;
-    --panel-2: #2e313a;
-    --text: #e6e7ea;
-    --muted: #9aa0aa;
-    --accent: #4f9cf9;
-    --ok: #4caf78;
-    --warn: #e0a83a;
-    --border: #3a3d46;
-    --code-bg: #15161a;
+    /* Text on a filled danger button (brandbook 3.1 / 3.2). */
+    --on-neg: #FAF9F6;
 }
 
-[data-theme="light"] {
-    --bg: #f4f5f7;
-    --panel: #ffffff;
-    --panel-2: #eef0f3;
-    --text: #1e2024;
-    --muted: #5a616b;
-    --accent: #2563eb;
-    --ok: #1f8a52;
-    --warn: #b6791f;
-    --border: #d6dae0;
-    --code-bg: #f0f2f5;
+:root[data-theme="dark"] {
+    --on-neg: #2A1010;
 }
 
-* {
-    box-sizing: border-box;
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] {
+        --on-neg: #2A1010;
+    }
 }
 
 html, body {
-    margin: 0;
-    padding: 0;
     height: 100%;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
 }
 
-.page {
-    display: flex;
-    min-height: 100vh;
+h1 {
+    font-size: 1.6rem;
 }
 
-.sidebar {
-    width: 230px;
-    background: var(--panel);
-    border-right: 1px solid var(--border);
-    flex-shrink: 0;
+h2 {
+    font-size: 1.2rem;
 }
 
-main {
-    flex: 1;
-    min-width: 0;
+h3 {
+    font-size: 1.05rem;
 }
 
-.topbar {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 2rem;
-    border-bottom: 1px solid var(--border);
+p {
+    margin: 0 0 12px;
+}
+
+pre {
+    margin: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.muted {
+    font-size: .92rem;
+}
+
+/* Numbers are always tabular and never wrap (font comes from tokens.css). */
+.num {
+    white-space: nowrap;
 }
 
 /* Generic flex spacer: absorbs the free space and pushes the following items to the far edge. */
 .spacer {
     flex: 1;
+}
+
+.icon {
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* Brand tile next to an icon (the lit tile of the logo). */
+.icon-tile {
+    fill: var(--accent);
+    stroke: none;
+}
+
+.content * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+/* ---------- 2. App shell: sidebar, topbar, content ---------- */
+.page {
+    display: flex;
+    min-height: 100vh;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* The sidebar is dark in both themes - the fixed anchor of the navigation. */
+.sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    width: var(--sidebar-w);
+    height: 100vh;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    border-right: 1px solid rgb(255 255 255 / 6%);
+}
+
+.sidebar :focus-visible {
+    outline-color: #93C5FD;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--topbar-h);
+    padding: 0 18px;
+    flex-shrink: 0;
+}
+
+.brand-logo {
+    display: block;
+    flex-shrink: 0;
+}
+
+/* Wordmark: two-part name, the second part in the brand-accent gradient. */
+.brand-text {
+    font-family: var(--font-heading);
+    font-size: 1.22rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.brand-text b {
+    font-weight: inherit;
+    background: linear-gradient(90deg, var(--brand-accent-2), var(--brand-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* On the dark sidebar the wordmark uses the dark-theme shades in both themes. */
+.sidebar .brand-text {
+    color: #E6E6E6;
+}
+
+.sidebar .brand-text b {
+    background-image: linear-gradient(90deg, #FFC9C6, #FF9E9B);
+}
+
+.nav-menu {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 10px 12px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    margin: 2px 0;
+    border-radius: var(--radius);
+    color: var(--sidebar-text);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s var(--ease), color .15s var(--ease);
+}
+
+.nav-item:hover {
+    background: rgb(255 255 255 / 6%);
+    color: #EDEDED;
+    text-decoration: none;
+}
+
+.nav-item.active {
+    background: var(--sidebar-active);
+    color: #EDEDED;
+    box-shadow: inset 3px 0 0 #93C5FD;
+}
+
+.nav-item.active .icon {
+    color: #93C5FD;
+}
+
+/* The tile is dimmed in the menu and lit on the hovered / active entry. */
+.nav-item .icon-tile {
+    fill: rgb(147 197 253 / 40%);
+    transition: fill .15s var(--ease);
+}
+
+.nav-item:hover .icon-tile,
+.nav-item.active .icon-tile {
+    fill: #93C5FD;
+}
+
+.nav-logout {
+    margin: 0;
+    padding: 12px;
+    border-top: 1px solid rgb(255 255 255 / 6%);
+}
+
+.nav-logout-btn {
+    width: 100%;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--topbar-h);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 24px;
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--border);
+}
+
+.content {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* Full-width mode for very wide monitors (logs and command previews use all the space). */
+:root[data-width="wide"] .content {
+    max-width: none;
 }
 
 /* Hidden checkbox that drives the mobile nav drawer (CSS-only, no JS to open/close). Removed
@@ -74,10 +259,31 @@ main {
     display: none;
 }
 
+.iconbtn {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: background .15s var(--ease), border-color .15s var(--ease), transform .05s;
+}
+
+.iconbtn:hover {
+    background: var(--surface-3);
+}
+
+.iconbtn:active {
+    transform: translateY(1px);
+}
+
 /* Hamburger toggle + compact brand: only shown on small screens (see media query below). */
 .nav-toggle {
     display: none;
-    cursor: pointer;
 }
 
 .nav-toggle .nav-ico {
@@ -91,12 +297,16 @@ main {
 
 .topbar-brand {
     display: none;
-    font-weight: 600;
+    align-items: center;
+    gap: 8px;
     /* Shrink and ellipsize instead of forcing the topbar wider than narrow phones. */
     min-width: 0;
     overflow: hidden;
+}
+
+.topbar-brand .brand-text {
+    overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Dimming scrim behind the off-canvas drawer on mobile; clicking it closes the drawer
@@ -105,706 +315,896 @@ main {
     display: none;
 }
 
-.iconbtn {
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.35rem 0.6rem;
-    font-size: 0.95rem;
-    cursor: pointer;
-    line-height: 1;
-}
-
-.iconbtn:hover {
-    border-color: var(--accent);
-}
-
 .lang-select {
-    padding: 0.3rem 0.5rem;
-    font-size: 0.8rem;
+    height: 38px;
+    font-size: .92rem;
 }
 
-.content {
-    padding: 1.5rem 2rem;
-    /* Full window width (minus the sidebar) so logs/commands use all the space on wide/4K
-       displays. Forms stay readable via their own max-width below. */
+/* The theme button shows the icon of the active mode (auto / light / dark). */
+.theme-ico {
+    display: none;
 }
 
-/* Keep editable forms from stretching uncomfortably wide on very large monitors, while logs,
-   command previews and tables still use the full width. */
-.form-section,
-.placeholder {
-    max-width: 1100px;
-}
-
-.nav-brand {
-    padding: 1.1rem 1.25rem;
-    font-size: 1.05rem;
-    font-weight: 600;
-    border-bottom: 1px solid var(--border);
-}
-
-.nav-logo {
-    color: var(--accent);
-    margin-right: 0.35rem;
-}
-
-.nav-menu {
-    display: flex;
-    flex-direction: column;
-    padding: 0.5rem 0;
-}
-
-.nav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.6rem 1.25rem;
-    color: var(--muted);
-    text-decoration: none;
-    border-left: 3px solid transparent;
-}
-
-.nav-item:hover {
-    background: var(--panel-2);
-    color: var(--text);
-}
-
-.nav-item.active {
-    color: var(--text);
-    border-left-color: var(--accent);
-    background: var(--panel-2);
-}
-
-h1 {
-    font-size: 1.5rem;
-    margin: 0 0 1.25rem;
-}
-
-h2 {
-    font-size: 1.15rem;
-    margin: 1.75rem 0 0.75rem;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 1rem;
-}
-
-.card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 1rem 1.1rem;
-}
-
-.card-label {
-    color: var(--muted);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.card-value {
-    font-size: 1.6rem;
-    font-weight: 600;
-    margin-top: 0.3rem;
-}
-
-.card-value.small {
-    font-size: 1rem;
-    font-weight: 500;
-}
-
-.card-value.ok {
-    color: var(--ok);
-}
-
-.card-value.warn {
-    color: var(--warn);
-}
-
-.muted {
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-.path-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.path-list li {
-    padding: 0.35rem 0;
-    border-bottom: 1px solid var(--border);
-}
-
-code {
-    background: var(--panel-2);
-    padding: 0.1rem 0.35rem;
-    border-radius: 4px;
-    font-size: 0.85rem;
-}
-
-.btn {
-    margin-top: 1.25rem;
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 0.5rem 1.1rem;
-    font-size: 0.9rem;
-    cursor: pointer;
-}
-
-.btn:hover {
-    filter: brightness(1.08);
-}
-
-.btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    filter: none;
-}
-
-.placeholder {
-    background: var(--panel);
-    border: 1px dashed var(--border);
-    border-radius: 8px;
-    padding: 1.5rem;
-    color: var(--muted);
-}
-
-.log-view {
-    background: var(--code-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 1rem;
-    margin-top: 1rem;
-    max-height: 65vh;
-    overflow: auto;
-    font-family: "Cascadia Code", "Consolas", monospace;
-    font-size: 0.82rem;
-    line-height: 1.45;
-    white-space: pre;
-    overflow: auto;
-}
-
-.page-head {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
-.live-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 0 0 rgba(76, 175, 120, 0.6);
-    animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(76, 175, 120, 0.5); }
-    70% { box-shadow: 0 0 0 8px rgba(76, 175, 120, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(76, 175, 120, 0); }
-}
-
-.toolbar {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-top: 0.5rem;
-}
-
-.toolbar label {
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-.checkbox {
+:root[data-theme="auto"] .theme-ico-auto,
+:root:not([data-theme]) .theme-ico-auto,
+:root[data-theme="light"] .theme-ico-light,
+:root[data-theme="dark"] .theme-ico-dark {
     display: inline-flex;
+}
+
+/* ---------- 3. Page header, sections, cards, KPI ---------- */
+/* Key visual: 4px accent bar left of the title, 2px accent line under the header. */
+.page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent);
+}
+
+.page-header h1 {
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 10px;
+    padding-left: 12px;
+    border-left: 4px solid var(--accent);
 }
 
-select, input, textarea {
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    padding: 0.4rem 0.5rem;
-    font: inherit;
+.content h2 {
+    margin: 28px 0 12px;
 }
 
-select:focus, input:focus, textarea:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.form-section {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 1.1rem 1.25rem;
-    margin-bottom: 1.25rem;
+.card > h2:first-child {
+    margin-top: 0;
 }
 
 .section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 12px;
     flex-wrap: wrap;
+    margin: 28px 0 12px;
+}
+
+.section-head h2,
+.section-head h3 {
+    margin: 0;
+}
+
+.card > .section-head:first-child {
+    margin-top: 0;
 }
 
 .section-head-actions {
     display: flex;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .subhead {
-    margin: 0;
-    font-size: 1rem;
-}
-
-.field {
     display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin-bottom: 0.9rem;
+    align-items: center;
+    gap: 6px;
 }
 
-.field-label {
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-
-.checkbox-row {
+.page-actions {
     display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
-    gap: 0.4rem 1rem;
+    margin: 20px 0;
 }
 
-.form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 0.9rem;
-    margin-top: 0.5rem;
-}
-
-.form-section label,
-.path-card label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-textarea {
-    width: 100%;
-    resize: vertical;
-}
-
-.path-card {
-    background: var(--panel-2);
+.card {
+    min-width: 0;
+    padding: 20px;
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.9rem 1rem;
-    margin-top: 0.9rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.card + .card {
+    margin-top: 16px;
+}
+
+/* Keep editable forms from stretching uncomfortably wide on very large monitors, while logs,
+   command previews and lists still use the full width. */
+.form-section {
+    max-width: 1100px;
+}
+
+/* Panel nested in a card (one watched path, one command, one recipient). */
+.path-card {
+    margin-top: 14px;
+    padding: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
 }
 
 .path-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.4rem;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
 }
 
-.actions {
-    display: flex;
-    gap: 0.75rem;
-    margin: 1.5rem 0;
+.card-disabled {
+    opacity: .6;
 }
 
-.btn-sm {
+.grid {
+    display: grid;
+    gap: 16px;
+}
+
+/* Inside a grid the gap spaces the cards, not the sibling margin. */
+.grid > .card + .card {
     margin-top: 0;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
 }
 
-.btn-secondary {
-    background: var(--panel-2);
+.grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid-main {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.kpi {
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* Leave room for the icon in the top-right corner, and be as tall as it, so the value
+       below starts under the icon instead of running into it. */
+    min-height: 34px;
+    padding-right: 46px;
+    font-family: var(--font-heading);
+    font-size: .84rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.kpi-icon {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.kpi-value {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.65rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.kpi-value.sm {
+    font-size: 1.28rem;
+}
+
+/* A word instead of a number (e.g. "Running"): heading face, may wrap. */
+.kpi-value.text {
+    font-family: var(--font-heading);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+/* ---------- 4. Buttons, chips, tabs, alerts ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
     border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--text);
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s var(--ease), border-color .15s var(--ease), transform .05s;
+}
+
+.btn:hover {
+    background: var(--surface-3);
+    text-decoration: none;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+    background: var(--surface);
+}
+
+.btn:disabled:active {
+    transform: none;
+}
+
+.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.btn-primary:hover {
+    background: var(--accent-2);
+    border-color: var(--accent-2);
+}
+
+.btn-primary:disabled:hover {
+    background: var(--accent);
+    border-color: var(--accent);
 }
 
 .btn-danger {
-    background: #c0493f;
-    margin-top: 0;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
+    border-color: var(--neg);
+    color: var(--neg);
 }
 
-.btn-abort {
-    background: #c0493f;
+.btn-danger:hover {
+    background: var(--neg-soft);
 }
 
-.tabs {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1.5rem;
+.btn-danger-fill,
+.btn-danger-fill:hover,
+.btn-danger-fill:disabled:hover {
+    background: var(--neg);
+    border-color: var(--neg);
+    color: var(--on-neg);
+}
+
+.btn-ghost {
+    background: transparent;
+    border-color: transparent;
+}
+
+.btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    font-size: .88rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-family: var(--font-heading);
+    font-size: .82rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.chip.accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.chip.pos {
+    background: var(--pos-soft);
+    color: var(--pos);
+}
+
+.chip.neg {
+    background: var(--neg-soft);
+    color: var(--neg);
+}
+
+.chip.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.chip-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     flex-wrap: wrap;
 }
 
-.tab {
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+.tabs-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.tabs-bar .tab {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
     cursor: pointer;
-    padding: 0.5rem 1.1rem;
-    font: inherit;
-    font-size: 0.9rem;
+    transition: background .15s var(--ease), color .15s var(--ease);
 }
 
-.tab:hover {
-    border-color: var(--accent);
+.tabs-bar .tab:hover {
+    background: var(--surface-3);
+    color: var(--text);
 }
 
-.tab.active {
+.tabs-bar .tab.active {
     background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Key visual: semantic block with a 4px left bar on a soft background. */
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.alert.pos {
+    border-left-color: var(--pos);
+    background: var(--pos-soft);
+    color: var(--pos);
+}
+
+.alert.neg {
+    border-left-color: var(--neg);
+    background: var(--neg-soft);
+    color: var(--neg);
+}
+
+.alert.warn {
+    border-left-color: var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.alert.info {
+    border-left-color: var(--info);
+    background: var(--info-soft);
+    color: var(--info);
+}
+
+.alert .icon {
+    margin-top: 1px;
+}
+
+.alert ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+/* ---------- 5. Forms ---------- */
+/* Label above the field: uppercase heading face. */
+label,
+.field-label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: var(--font-heading);
+    font-size: .82rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.field-label {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
 }
 
 .lbl {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 6px;
+}
+
+/* A label that is a literal rclone flag: case matters, so no uppercase, and it is code. */
+.lbl-code {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* A checkbox label reads as a sentence next to its box, not as a field caption. */
+label.checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: inherit;
+    text-transform: none;
+    color: var(--text);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    height: 40px;
+    max-width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0.015em;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--accent-soft);
+    border-color: var(--accent);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* Extra arguments, exclusions, keys: technical content, so monospace. */
+textarea {
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    padding: 9px 12px;
+    font-family: var(--font-mono);
+    font-size: .9rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px 16px;
+    margin: 10px 0 14px;
+}
+
+/* A field or button placed straight in a card (not in a grid) keeps its distance from
+   whatever precedes it. */
+.card > label,
+.path-card > label {
+    margin-top: 14px;
+}
+
+.card > .btn,
+.path-card > .btn {
+    margin-top: 10px;
+}
+
+/* The card's own padding already spaces a grid that opens or closes it. */
+.card > .form-grid:first-child,
+.path-card > .form-grid:first-child {
+    margin-top: 0;
+}
+
+.card > .form-grid:last-child,
+.path-card > .form-grid:last-child {
+    margin-bottom: 0;
+}
+
+/* A checkbox in the grid lines up with the inputs beside it, not with their captions. */
+.form-grid > label.checkbox {
+    align-self: end;
+    min-height: 40px;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.toolbar label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar select {
+    height: 34px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    font-size: .92rem;
 }
 
 .hint {
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     color: var(--muted);
     cursor: help;
-    flex-shrink: 0;
 }
 
 .hint:hover {
     color: var(--accent);
 }
 
-.alert {
-    border-radius: 6px;
-    padding: 0.7rem 1rem;
-    margin: 0.75rem 0;
-    font-size: 0.9rem;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
+/* ---------- 6. Code, logs, lists ---------- */
+code {
+    padding: 1px 5px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    font-size: .9em;
 }
 
-.alert .icon {
-    flex-shrink: 0;
-    margin-top: 1px;
-}
-
-.icon {
-    vertical-align: middle;
-}
-
-.nav-icon {
-    flex-shrink: 0;
-}
-
-.btn .icon {
-    margin-right: 0.35rem;
-}
-
-.card-value {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.alert-ok {
-    background: rgba(76, 175, 120, 0.15);
-    border: 1px solid var(--ok);
-    color: #bfe6cf;
-}
-
-.alert-err {
-    background: rgba(192, 73, 63, 0.15);
-    border: 1px solid #c0493f;
-    color: #f0c4bf;
-}
-
-.alert-warn {
-    background: rgba(224, 168, 58, 0.15);
-    border: 1px solid var(--warn);
-    color: #f0d9a8;
+.log-view {
+    max-height: 65vh;
+    margin-top: 14px;
+    padding: 14px 16px;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: .86rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+    white-space: pre;
 }
 
 .errors-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 1rem;
+    gap: 12px;
+    margin-top: 14px;
 }
 
+/* Kept errors: same shell as the log, marked with the 4px semantic bar. */
 .log-errors {
-    margin-top: 0.4rem;
     max-height: 30vh;
-    border-color: #c0493f;
-}
-
-.alert ul {
-    margin: 0;
-    padding-left: 1.2rem;
+    margin-top: 8px;
+    border-left: 4px solid var(--neg);
 }
 
 .cmd-preview {
-    margin-top: 0.6rem;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 6px;
+    margin-top: 12px;
 }
 
 .cmd-line {
     display: block;
-    background: var(--code-bg);
+    padding: 10px 12px;
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.6rem 0.8rem;
-    font-family: "Cascadia Code", "Consolas", monospace;
-    font-size: 0.8rem;
-    line-height: 1.4;
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: .86rem;
+    line-height: 1.5;
+    letter-spacing: 0;
     white-space: pre-wrap;
     word-break: break-all;
-    color: var(--text);
 }
 
-.badge {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    color: var(--muted);
-}
-
-.badge-accent {
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
-.badge-ok {
-    border-color: var(--ok);
-    color: var(--ok);
-}
-
-.badge-off {
-    border-color: var(--warn);
-    color: var(--warn);
-}
-
-.badge-group {
-    display: inline-flex;
-    gap: 0.4rem;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.card-disabled {
-    opacity: 0.6;
-}
-
-.login-box {
-    max-width: 420px;
-    margin: 12vh auto;
-    padding: 1.75rem;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-
-.login-box h1 {
-    font-size: 1.3rem;
-    margin-top: 0;
-}
-
-.login-box label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-}
-
-.login-box input {
-    width: 100%;
-}
-
-/* Any checkbox label lays out inline (icon + text on one row), overriding the column layout the
-   form/login label rules set. Placed after those rules so it wins on equal specificity. */
-label.checkbox {
-    flex-direction: row;
-    align-items: center;
-}
-
-/* The login box forces inputs full-width; the remember-me checkbox must stay its natural size. */
-.login-box label.checkbox input {
-    width: auto;
-}
-
-.login-box .btn {
-    width: 100%;
-}
-
-.nav-logout {
+.path-list {
     margin: 0;
-    padding: 0.5rem 0;
-    border-top: 1px solid var(--border);
+    padding: 0;
+    list-style: none;
 }
 
-.nav-logout-btn {
-    width: 100%;
-    background: none;
-    border: none;
-    border-left: 3px solid transparent;
-    cursor: pointer;
-    text-align: left;
-    font: inherit;
+.path-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
 }
 
-/* Queue preview reuses the .log-view code-box shell (markup: class="log-view queue-preview");
-   only the deltas from a plain log box live here. Spacing comes from the list items, not the
-   container, hence padding 0. */
+/* Status indicator: a small lit tile, like the accent tile of the logo. */
+.live-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--pos);
+    animation: live-pulse 2s var(--ease) infinite;
+}
+
+@keyframes live-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent); }
+    70% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--pos) 0%, transparent); }
+    100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 0%, transparent); }
+}
+
+/* Queue preview reuses the .log-view shell (markup: class="log-view queue-preview"); spacing
+   comes from the list items, not the container, hence padding 0. */
 .queue-preview {
-    margin-top: 0.6rem;
     max-height: 40vh;
+    margin-top: 8px;
     padding: 0;
 }
 
 .queue-preview ul {
-    list-style: none;
     margin: 0;
-    padding: 0.4rem 0;
+    padding: 6px 0;
+    list-style: none;
 }
 
 .queue-preview li {
-    padding: 0.15rem 0.9rem;
+    padding: 2px 16px;
 }
 
 .queue-change {
     display: inline-block;
     /* Wide enough for the longest localized label (pl "Zmiana nazwy"). */
-    width: 6rem;
+    width: 7.5rem;
     color: var(--muted);
+    font-family: var(--font-heading);
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    font-size: 0.7rem;
-    letter-spacing: 0.03em;
 }
 
-/* ---- Full-sync schedule editor ---- */
-/* Each entry is one compact horizontal row: time, the seven weekday pills, then the actions.
-   Selectors are scoped under .schedule/.daychips so they out-rank the generic
-   ".form-section label { flex-direction: column }" rule (which would otherwise stack the pills
-   vertically and blow the section up). */
+/* ---------- 7. Full-sync schedule editor ---------- */
+/* Each entry is one compact horizontal row: time, the seven weekday tiles, then the actions. */
 .schedule {
-    margin-top: 0.5rem;
+    margin-top: 10px;
 }
 
 .schedule-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.4rem 0.8rem;
-    padding: 0.5rem 0;
+    gap: 8px 14px;
+    padding: 10px 0;
     border-top: 1px solid var(--border);
 }
 
 .schedule .schedule-time {
-    width: 5.5rem;
     flex: 0 0 auto;
+    width: 6rem;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
 }
 
 .daychips {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
     align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
-/* Compact weekday pill with its checkbox inline. */
+/* Weekday toggle: a chip with its checkbox inline. */
 .daychips .daychip {
     display: inline-flex;
     flex-direction: row;
     align-items: center;
-    gap: 0.3rem;
-    width: auto;
-    margin: 0;
-    padding: 0.2rem 0.55rem;
+    gap: 6px;
+    padding: 4px 10px;
     border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 0.8rem;
-    color: var(--muted);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-2);
     cursor: pointer;
     user-select: none;
 }
 
 .daychips .daychip input {
-    width: auto;
-    margin: 0;
     cursor: pointer;
 }
 
 .daychips .daychip.on {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
+}
+
+.daychips .daychip.on input {
+    accent-color: var(--on-accent);
 }
 
 .schedule-actions {
     display: flex;
+    gap: 6px;
     flex-wrap: wrap;
-    gap: 0.3rem;
     margin-left: auto;
 }
 
-/* ---- Responsive: collapse the sidebar into an off-canvas drawer on phones/tablets ---- */
-@media (max-width: 768px) {
+/* ---------- 8. Login ---------- */
+/* Blueprint grid behind the card: 140px and 28px lines in the accent colour, faded by a
+   radial mask (brandbook 7.3). Static, so nothing to disable for reduced motion. */
+.auth-shell {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 24px;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+.auth-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px),
+        linear-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px);
+    background-size: 140px 140px, 140px 140px, 28px 28px, 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 0, transparent 80%);
+    mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 0, transparent 80%);
+}
+
+.auth-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    width: 100%;
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.auth-brand .brand-text {
+    font-size: 1.6rem;
+}
+
+/* Key visual: 4px accent bar on top of the login card. */
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 32px;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.auth-form input:not([type="checkbox"]),
+.auth-form .btn {
+    width: 100%;
+}
+
+/* ---------- 9. Responsive ---------- */
+@media (max-width: 1280px) {
+    .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Sidebar becomes an off-canvas drawer. */
+@media (max-width: 1023px) {
     .sidebar {
         position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: 240px;
-        max-width: 82vw;
+        inset: 0 auto 0 0;
         z-index: 1000;
-        overflow-y: auto;
+        width: min(86vw, 300px);
+        height: auto;
+        /* The desktop rule's align-self: flex-start also applies to a fixed box and would
+           shrink the drawer to its content instead of stretching it top to bottom. */
+        align-self: stretch;
         /* Keep drawer scrolling from chaining into the page underneath. */
         overscroll-behavior: contain;
         transform: translateX(-100%);
-        transition: transform 0.22s ease;
+        transition: transform .2s var(--ease);
     }
 
     /* Shadow only while open - when closed the drawer's right edge sits exactly at x=0 and an
-       unconditional shadow would bleed a gray strip into the viewport. */
+       unconditional shadow would bleed a strip into the viewport. */
     .nav-cb:checked ~ .sidebar {
         transform: translateX(0);
-        box-shadow: 2px 0 12px rgba(0, 0, 0, 0.35);
+        box-shadow: var(--shadow-lg);
     }
 
     .nav-cb:checked ~ .nav-scrim {
@@ -812,7 +1212,7 @@ label.checkbox {
         position: fixed;
         inset: 0;
         z-index: 900;
-        background: rgba(0, 0, 0, 0.5);
+        background: rgb(20 27 38 / 55%);
     }
 
     /* On mobile the checkbox stays focusable (visually hidden, not display:none) so the drawer
@@ -822,9 +1222,9 @@ label.checkbox {
         position: absolute;
         width: 1px;
         height: 1px;
+        margin: 0;
         opacity: 0;
         pointer-events: none;
-        margin: 0;
     }
 
     .nav-cb:focus-visible ~ main .nav-toggle {
@@ -837,7 +1237,7 @@ label.checkbox {
         overflow: hidden;
     }
 
-    /* Swap hamburger → X while the drawer is open. */
+    /* Swap hamburger -> X while the drawer is open. */
     .nav-cb:checked ~ main .nav-toggle .nav-ico-menu {
         display: none;
     }
@@ -847,47 +1247,111 @@ label.checkbox {
     }
 
     .nav-toggle {
-        display: inline-flex;
-        align-items: center;
+        display: inline-grid;
     }
 
     .topbar-brand {
-        display: inline;
+        display: flex;
     }
 
     .topbar {
         /* Above the drawer scrim (z-index 900, below the drawer itself at 1000) so the brand and
            the language/theme controls stay visible and usable while the drawer is open. */
-        position: relative;
         z-index: 950;
-        padding: 0.5rem 0.9rem;
+        padding: 0 16px;
     }
 
-    .content {
-        padding: 1rem 0.9rem;
-    }
-
-    h1 {
-        font-size: 1.3rem;
-    }
-
-    .actions {
-        flex-wrap: wrap;
-    }
-
-    .actions .btn {
-        flex: 1 1 auto;
-        text-align: center;
-    }
-
-    .cards {
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        gap: 0.7rem;
-    }
-
-    .log-view {
-        font-size: 0.75rem;
-        padding: 0.7rem;
+    .grid-3 {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
+@media (max-width: 680px) {
+    h1 {
+        font-size: 1.35rem;
+    }
+
+    .content {
+        padding: 14px;
+    }
+
+    .topbar {
+        padding: 0 14px;
+    }
+
+    .grid-2,
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .page-actions .btn {
+        flex: 1 1 auto;
+    }
+
+    .log-view {
+        padding: 10px 12px;
+    }
+
+    .schedule-actions {
+        margin-left: 0;
+    }
+}
+
+/* KPI tiles hold long values (a timestamp), so one per row on a phone. */
+@media (max-width: 520px) {
+    .grid-4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- 10. Motion and print ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .live-dot {
+        animation: none;
+    }
+
+    .sidebar,
+    .nav-item,
+    .nav-item .icon-tile,
+    .btn,
+    .iconbtn,
+    .tabs-bar .tab {
+        transition: none;
+    }
+
+    .btn:active,
+    .iconbtn:active {
+        transform: none;
+    }
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    .nav-scrim,
+    .page-actions,
+    .no-print {
+        display: none !important;
+    }
+
+    .content {
+        max-width: none;
+        padding: 0;
+    }
+
+    .card,
+    .path-card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .log-view {
+        max-height: none;
+        overflow: visible;
+        white-space: pre-wrap;
+    }
+}

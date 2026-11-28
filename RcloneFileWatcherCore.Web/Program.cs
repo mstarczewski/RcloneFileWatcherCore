@@ -46,7 +46,7 @@ if (guiUrls.Contains("https", StringComparison.OrdinalIgnoreCase))
     builder.WebHost.ConfigureKestrel(o => o.ConfigureHttpsDefaults(h => h.ServerCertificate = cert));
 }
 
-builder.Services.AddRcloneFileWatcherCore(config, ConfigFileName, logger);
+builder.Services.AddRcloneFileWatcherCore(config, ConfigFileName, logger, continueOnStartFailure: true);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddSingleton(new Loc(Path.Combine(builder.Environment.ContentRootPath, "locales")));
@@ -56,7 +56,7 @@ builder.Services.AddSingleton(new Loc(Path.Combine(builder.Environment.ContentRo
 // current on/off state per request, so the toggle takes effect without a restart. By default
 // (no gui-auth.json) access is open - set a password in the Security page to require login.
 builder.Services.AddSingleton<IAuthService>(
-    new AuthService(Path.Combine(builder.Environment.ContentRootPath, "gui-auth.json")));
+    new AuthService(Path.Combine(builder.Environment.ContentRootPath, "gui-auth.json"), logger));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -255,32 +255,48 @@ internal static class LoginPage
     public static string Render(bool error, Loc loc, int rememberDays)
     {
         var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        var errorHtml = error ? $"<div class=\"alert alert-err\">{loc["login.wrong"]}</div>" : "";
+        var errorHtml = error ? $"<div class=\"alert neg\" role=\"alert\">{loc["login.wrong"]}</div>" : "";
         var rememberLabel = loc.F("login.remember", rememberDays);
+        // Same design system as the app (tokens.css + app.css): blueprint grid behind an
+        // .auth-card. The stored theme choice is applied before first paint, like in App.razor.
         return $$"""
 <!DOCTYPE html>
-<html lang="{{lang}}">
+<html lang="{{lang}}" data-theme="auto">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#141B26" />
     <title>RcloneFileWatcher</title>
+    <script>
+        try {
+            var t = localStorage.getItem('rfw-theme');
+            if (t === 'light' || t === 'dark') { document.documentElement.setAttribute('data-theme', t); }
+        } catch (e) { }
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="app.css" />
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
 </head>
-<body>
-    <div class="login-box">
-        <h1>RcloneFileWatcher</h1>
-        {{errorHtml}}
-        <form method="post" action="/login">
-            <label>{{loc["login.password"]}}
-                <input type="password" name="password" autofocus />
-            </label>
-            <label class="checkbox">
-                <input type="checkbox" name="remember" value="true" />
-                {{rememberLabel}}
-            </label>
-            <button class="btn" type="submit">{{loc["login.submit"]}}</button>
-        </form>
-    </div>
+<body class="auth-shell">
+    <main class="auth-panel">
+        <h1 class="auth-brand">
+            <img class="brand-logo" src="logo.svg" width="40" height="40" alt="" />
+            <span class="brand-text">Rclone<b>FileWatcher</b></span>
+        </h1>
+        <div class="auth-card">
+            {{errorHtml}}
+            <form class="auth-form" method="post" action="/login">
+                <label>{{loc["login.password"]}}
+                    <input type="password" name="password" autofocus />
+                </label>
+                <label class="checkbox">
+                    <input type="checkbox" name="remember" value="true" />
+                    {{rememberLabel}}
+                </label>
+                <button class="btn btn-primary" type="submit">{{loc["login.submit"]}}</button>
+            </form>
+        </div>
+    </main>
 </body>
 </html>
 """;

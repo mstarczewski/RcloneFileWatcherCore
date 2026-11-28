@@ -48,7 +48,7 @@ preview, **Logs** (with kept errors), and **Security**:
   - rclone availability + version shown per configured path
   - Errors are **kept visible** in the log until cleared (they don't scroll away)
   - Warnings when a command has `--dry-run` enabled or a sync is disabled
-  - GUI-managed password (hashed, runtime on/off), light/dark theme, and English/Polish/German UI
+  - GUI-managed password (hashed, runtime on/off), light/dark/auto theme, and English/Polish/German UI
 - Hot-reload: configuration changes apply **without restarting** (the watcher is rebuilt live)
 - **Email alerts on errors** - batched (first error opens a delay window so a burst becomes one mail), optionally **OpenPGP-encrypted** per recipient (public key fetched from keys.openpgp.org or pasted); SMTP password stored encrypted at rest
 
@@ -237,7 +237,8 @@ Then open <http://localhost:5005>. The GUI looks for `RcloneFileWatcherCoreConfi
 working directory; if it is missing it starts empty so you can create the configuration from the
 browser.
 
-The GUI is localized (English by default, plus Polish and German) with a light/dark theme toggle;
+The GUI is localized (English by default, plus Polish and German) with a theme toggle (auto -
+follows the system - light or dark; the visual system is described in `docs/brandbook.md`);
 language is switchable from the top bar and new languages can be added by dropping a
 `locales/<culture>.json` file next to the binary - no recompile.
 

@@ -95,6 +95,44 @@ namespace RcloneFileWatcherCore.Tests
         }
 
         [TestMethod]
+        public void OnTimedEvent_WhenCheckUpdateHoursIsZero_ChecksOnlyOnce()
+        {
+            // Arrange - 0 means "only at startup": one check, not one per timer tick.
+            _configDTO.UpdateRclone.Update = true;
+            _configDTO.UpdateRclone.CheckUpdateHours = 0;
+            using var threeTicks = new CountdownEvent(3);
+            _syncProcessMock.Setup(x => x.Execute(It.IsAny<ConfigDTO>()))
+                .Callback(() => { if (!threeTicks.IsSet) threeTicks.Signal(); });
+            using var scheduler = new Scheduler(_loggerMock.Object, _processDictionary, _configDTO, new object());
+
+            // Act
+            scheduler.SetTimer();
+
+            // Assert - the update decision precedes the sync in every tick, so after three syncs
+            // the update process has had three chances to run.
+            Assert.IsTrue(threeTicks.Wait(TimeoutMs), "Timer did not tick three times within the timeout.");
+            _updateProcessMock.Verify(x => x.Execute(It.IsAny<ConfigDTO>()), Times.Once);
+        }
+
+        [TestMethod]
+        public void OnTimedEvent_WhenCheckUpdateHoursIsZero_AndNotAStartup_DoesNotCheck()
+        {
+            // Arrange - a scheduler rebuilt for a config reload is not an application start.
+            _configDTO.UpdateRclone.Update = true;
+            _configDTO.UpdateRclone.CheckUpdateHours = 0;
+            using var syncCalled = new ManualResetEventSlim();
+            _syncProcessMock.Setup(x => x.Execute(It.IsAny<ConfigDTO>())).Callback(() => syncCalled.Set());
+            using var scheduler = new Scheduler(_loggerMock.Object, _processDictionary, _configDTO, new object(), startupUpdateCheck: false);
+
+            // Act
+            scheduler.SetTimer();
+
+            // Assert
+            Assert.IsTrue(syncCalled.Wait(TimeoutMs), "Timer did not elapse within the timeout.");
+            _updateProcessMock.Verify(x => x.Execute(It.IsAny<ConfigDTO>()), Times.Never);
+        }
+
+        [TestMethod]
         public void OnTimedEvent_WhenUpdateIsDisabled_DoesNotCallUpdateProcess()
         {
             // Arrange

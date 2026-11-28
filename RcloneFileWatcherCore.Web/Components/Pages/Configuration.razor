@@ -16,7 +16,9 @@
 
 <PageTitle>@L["nav.config"] — RcloneFileWatcher</PageTitle>
 
-<h1>@L["nav.config"]</h1>
+<header class="page-header">
+    <h1>@L["nav.config"]</h1>
+</header>
 
 <p class="muted">@L.F("cfg.intro", ConfigService.FilePath)</p>
 
@@ -24,7 +26,7 @@
 
 @if (_errors.Count > 0)
 {
-    <div class="alert alert-err">
+    <div class="alert neg">
         <Icon Name="warning" />
         <ul>
             @foreach (var e in _errors)
@@ -37,7 +39,7 @@
 
 @if (_model is not null)
 {
-    <div class="tabs">
+    <div class="tabs-bar">
         <button class="tab @(_activeTab == Tab.General ? "active" : "")" @onclick="() => _activeTab = Tab.General">@L["cfg.tabGeneral"]</button>
         <button class="tab @(_activeTab == Tab.FullSync ? "active" : "")" @onclick="() => _activeTab = Tab.FullSync">@(_model.FullSyncMode == SyncMode.Managed ? L.F("cfg.tabFullSyncN", _model.FullSyncCommands.Count) : L["cfg.tabFullSync"])</button>
         <button class="tab @(_activeTab == Tab.Paths ? "active" : "")" @onclick="() => _activeTab = Tab.Paths">@L.F("cfg.tabPaths", _model.Path.Count)</button>
@@ -45,7 +47,7 @@
 
     @if (_activeTab == Tab.General)
     {
-        <section class="form-section">
+        <section class="card form-section">
             <h2>@L["cfg.general"]</h2>
             <div class="field">
                 <span class="field-label">@L["cfg.logLevel"] <Hint Text="@L["cfg.logLevel.h"]" /></span>
@@ -86,7 +88,7 @@
             </div>
         </section>
 
-        <section class="form-section">
+        <section class="card form-section">
             <h2>@L["cfg.autoUpdate"]</h2>
             <div class="form-grid">
                 <label class="checkbox">
@@ -107,7 +109,7 @@
 
     @if (_activeTab == Tab.FullSync)
     {
-        <section class="form-section">
+        <section class="card form-section">
             <h2>@L["cfg.fullSyncTitle"]</h2>
             <div class="form-grid">
                 <label class="checkbox">
@@ -126,7 +128,7 @@
             <div class="schedule">
                 <div class="section-head">
                     <h3 class="subhead">@L["cfg.fullSyncSchedule"] <Hint Text="@L["cfg.fullSyncSchedule.h"]" /></h3>
-                    <button type="button" class="btn btn-sm" @onclick="AddSchedule">@L["cfg.addSchedule"]</button>
+                    <button type="button" class="btn btn-sm btn-primary" @onclick="AddSchedule">@L["cfg.addSchedule"]</button>
                 </div>
                 @if (_model.FullSyncSchedule.Count == 0)
                 {
@@ -149,9 +151,9 @@
                             }
                         </div>
                         <div class="schedule-actions">
-                            <button type="button" class="btn btn-sm btn-secondary" @onclick="() => entry.Days = ScheduleDays.EveryDay">@L["sched.everyDay"]</button>
-                            <button type="button" class="btn btn-sm btn-secondary" @onclick="() => entry.Days = ScheduleDays.Weekdays">@L["sched.weekdays"]</button>
-                            <button type="button" class="btn btn-sm btn-secondary" @onclick="() => entry.Days = ScheduleDays.Weekend">@L["sched.weekend"]</button>
+                            <button type="button" class="btn btn-sm" @onclick="() => entry.Days = ScheduleDays.EveryDay">@L["sched.everyDay"]</button>
+                            <button type="button" class="btn btn-sm" @onclick="() => entry.Days = ScheduleDays.Weekdays">@L["sched.weekdays"]</button>
+                            <button type="button" class="btn btn-sm" @onclick="() => entry.Days = ScheduleDays.Weekend">@L["sched.weekend"]</button>
                             <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoveSchedule(si)">@L["cfg.remove"]</button>
                         </div>
                     </div>
@@ -164,13 +166,13 @@
                     <span class="lbl">@L["cfg.fullSyncScript"] <Hint Text="@L["cfg.fullSyncScript.h"]" /></span>
                     <input @bind="_model.RunOneTimeFullStartupSyncBatch" />
                 </label>
-                <button class="btn btn-sm" @onclick="ImportFullSyncFromScript">@L["cfg.importThisScript"]</button>
+                <button class="btn btn-sm btn-primary" @onclick="ImportFullSyncFromScript">@L["cfg.importThisScript"]</button>
             }
             else
             {
                 <div class="section-head">
                     <h3 class="subhead">@L.F("cfg.fullSyncCommands", _model.FullSyncCommands.Count)</h3>
-                    <button class="btn btn-sm" @onclick="AddFullSyncCommand">@L["cfg.addCommand"]</button>
+                    <button class="btn btn-sm btn-primary" @onclick="AddFullSyncCommand">@L["cfg.addCommand"]</button>
                 </div>
                 @if (_model.FullSyncCommands.Count == 0)
                 {
@@ -196,12 +198,12 @@
 
     @if (_activeTab == Tab.Paths)
     {
-        <section class="form-section">
+        <section class="card form-section">
             <div class="section-head">
                 <h2>@L.F("cfg.watchedPaths", _model.Path.Count)</h2>
                 <div class="section-head-actions">
-                    <button class="btn btn-sm btn-secondary" @onclick="ImportAllFromScripts">@L["cfg.importScripts"]</button>
-                    <button class="btn btn-sm" @onclick="AddPath">@L["cfg.addPath"]</button>
+                    <button class="btn btn-sm" @onclick="ImportAllFromScripts">@L["cfg.importScripts"]</button>
+                    <button class="btn btn-sm btn-primary" @onclick="AddPath">@L["cfg.addPath"]</button>
                 </div>
             </div>
 
@@ -227,7 +229,7 @@
                             <input @bind="_model.Path[index].WatchingPath" />
                         </label>
                         <label>
-                            <span class="lbl">@L["cfg.includeFromFile"] <Hint Text="@L["cfg.includeFromFile.h"]" /></span>
+                            <span class="lbl lbl-code">@L["cfg.includeFromFile"] <Hint Text="@L["cfg.includeFromFile.h"]" /></span>
                             <input @bind="_model.Path[index].RcloneFilesFromPath" />
                         </label>
                         <label>
@@ -245,7 +247,7 @@
                             <span class="lbl">@L["cfg.scriptFile"] <Hint Text="@L["cfg.scriptFile.h"]" /></span>
                             <input @bind="_model.Path[index].RcloneBatch" />
                         </label>
-                        <button class="btn btn-sm btn-secondary" @onclick="() => ImportFromScript(index)">
+                        <button class="btn btn-sm" @onclick="() => ImportFromScript(index)">
                             @L["cfg.importThisScript"]
                         </button>
                     }
@@ -263,9 +265,9 @@
         </section>
     }
 
-    <div class="actions">
-        <button class="btn" @onclick="Save">@L["cfg.save"]</button>
-        <button class="btn btn-secondary" @onclick="Reset">@L["cfg.reset"]</button>
+    <div class="page-actions">
+        <button class="btn btn-primary" @onclick="Save">@L["cfg.save"]</button>
+        <button class="btn" @onclick="Reset">@L["cfg.reset"]</button>
     </div>
 }
 

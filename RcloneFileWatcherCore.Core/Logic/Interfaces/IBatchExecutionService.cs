@@ -19,4 +19,11 @@ public interface IBatchExecutionService
 
     /// <summary>Hard-stops every running rclone/script process.</summary>
     void CancelRunning();
+
+    /// <summary>
+    /// Incremented by every <see cref="CancelRunning"/> call. A job that runs several rclone
+    /// invocations in a row reads it when it starts and stops as soon as the value changes, so a
+    /// stop request ends the whole job instead of only the process that happened to be running.
+    /// </summary>
+    int CancelGeneration { get; }
 }

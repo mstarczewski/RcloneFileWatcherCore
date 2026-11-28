@@ -1,11 +1,23 @@
 using Microsoft.Extensions.Hosting;
 using RcloneFileWatcherCore.Globals;
 using RcloneFileWatcherCore.Infrastructure.Logging.Interfaces;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace RcloneFileWatcherCore.App
 {
+    /// <summary>How the host reacts when the runtime cannot start with the loaded configuration.</summary>
+    public class WatcherHostOptions
+    {
+        /// <summary>
+        /// False (console app): a start failure is fatal, as before. True (web GUI): the failure
+        /// is logged and the host keeps running with the watcher stopped, so the configuration
+        /// can be corrected from the browser.
+        /// </summary>
+        public bool ContinueOnStartFailure { get; set; }
+    }
+
     /// <summary>
     /// Hosts the runtime inside the generic host. Replaces the old blocking
     /// <c>AutoResetEvent.WaitOne()</c> loop: the watcher (FileSystemWatcher) and scheduler
@@ -16,17 +28,28 @@ namespace RcloneFileWatcherCore.App
     {
         private readonly ILogger _logger;
         private readonly IRuntimeController _controller;
+        private readonly WatcherHostOptions _options;
 
-        public WatcherHostedService(ILogger logger, IRuntimeController controller)
+        public WatcherHostedService(ILogger logger, IRuntimeController controller, WatcherHostOptions options)
         {
             _logger = logger;
             _controller = controller;
+            _options = options;
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _logger.Log(Enums.LogLevel.Always, AppVersion.GetVersion());
-            _controller.Start();
+            try
+            {
+                _controller.Start();
+            }
+            catch (Exception ex) when (_options.ContinueOnStartFailure)
+            {
+                // e.g. a watched directory that no longer exists. With a GUI attached the host
+                // must come up anyway, otherwise there is nothing to fix the configuration with.
+                _logger.Log(Enums.LogLevel.Error, "Watcher could not be started; correct the configuration and save it to try again", ex);
+            }
             return Task.CompletedTask;
         }
 

@@ -7,7 +7,7 @@
   "nav.logout": "Abmelden",
   "nav.security": "Sicherheit",
   "nav.menu": "Menü",
-  "theme.toggle": "Helles/dunkles Design",
+  "theme.toggle": "Design: auto / hell / dunkel",
   "lang.label": "Sprache",
 
   "sec.intro": "Zugriff auf diese GUI steuern. Das Passwort wird als Hash (PBKDF2) in gui-auth.json gespeichert.",

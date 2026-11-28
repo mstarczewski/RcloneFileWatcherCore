@@ -24,11 +24,22 @@ namespace RcloneFileWatcherCore.Logic.Services
 
         public void Start()
         {
-            foreach (var item in _filePathDTO)
+            try
             {
-                _fileWatcherList.Add(CreateAndRegisterWatcher(item.WatchingPath, NotifyFilters.FileName | NotifyFilters.LastWrite, true));
-                _fileWatcherList.Add(CreateAndRegisterWatcher(item.WatchingPath, NotifyFilters.DirectoryName, false));
-                _logger.Log(Enums.LogLevel.Information, $"Watching: {item.WatchingPath}");
+                foreach (var item in _filePathDTO)
+                {
+                    _fileWatcherList.Add(CreateAndRegisterWatcher(item.WatchingPath, NotifyFilters.FileName | NotifyFilters.LastWrite, true));
+                    _fileWatcherList.Add(CreateAndRegisterWatcher(item.WatchingPath, NotifyFilters.DirectoryName, false));
+                    _logger.Log(Enums.LogLevel.Information, $"Watching: {item.WatchingPath}");
+                }
+            }
+            catch
+            {
+                // One bad path fails the whole start. Tear down the watchers already created for
+                // the earlier paths - otherwise they would keep feeding the queue of a runtime
+                // that reports itself as stopped.
+                Stop();
+                throw;
             }
         }
 

@@ -6,13 +6,15 @@
 
 <PageTitle>@L["nav.security"] — RcloneFileWatcher</PageTitle>
 
-<h1>@L["nav.security"]</h1>
+<header class="page-header">
+    <h1>@L["nav.security"]</h1>
+</header>
 
 <p class="muted">@L["sec.intro"]</p>
 
 <StatusAlert Message="@_message" Success="_success" />
 
-<section class="form-section">
+<section class="card form-section">
     <div class="form-grid">
         <label class="checkbox">
             <input type="checkbox" @bind="_enabled" />
@@ -35,8 +37,8 @@
         <p class="muted">@L["sec.passwordIsSet"]</p>
     }
 
-    <div class="actions">
-        <button class="btn" @onclick="Save">@L["sec.save"]</button>
+    <div class="page-actions">
+        <button class="btn btn-primary" @onclick="Save">@L["sec.save"]</button>
     </div>
 
     <p class="muted">@L["sec.tlsHint"]</p>
@@ -67,17 +69,29 @@
                 _success = false;
                 return;
             }
-            Auth.SetPassword(_newPassword);
         }
-
-        if (_enabled && !Auth.HasPassword)
+        else if (_enabled && !Auth.HasPassword)
         {
             _message = L["sec.needPassword"];
             _success = false;
             return;
         }
 
-        Auth.SetEnabled(_enabled);
+        try
+        {
+            // Both calls persist to gui-auth.json and throw if it cannot be written - report that
+            // instead of claiming the settings were saved.
+            if (!string.IsNullOrEmpty(_newPassword))
+                Auth.SetPassword(_newPassword);
+            Auth.SetEnabled(_enabled);
+        }
+        catch (Exception ex)
+        {
+            _message = L.F("cfg.saveError", ex.Message);
+            _success = false;
+            return;
+        }
+
         _newPassword = "";
         _confirm = "";
         _message = L["sec.saved"];

@@ -31,19 +31,30 @@ namespace RcloneFileWatcherCore.Logic.Services
                     }
 
                     _logger.Log(LogLevel.Information, $"Running full sync ({commands.Count} managed command(s)).");
+                    var allSucceeded = true;
+                    var cancelGeneration = _rcloneRunner.CancelGeneration;
                     foreach (var command in commands)
                     {
-                        // Full sync = whole-tree reconcile: no --include-from filter.
-                        _rcloneRunner.ExecuteCommand(command, includeFromPath: null);
+                        // "Stop rclone" ends the whole full sync, not just the running command.
+                        if (_rcloneRunner.CancelGeneration != cancelGeneration)
+                        {
+                            _logger.Log(LogLevel.Information, "Full sync stopped on request; remaining command(s) skipped.");
+                            return false;
+                        }
+
+                        // Full sync = whole-tree reconcile: no --include-from filter. A failed
+                        // command doesn't stop the others (they usually target different remotes),
+                        // but the job as a whole reports the failure.
+                        if (!_rcloneRunner.ExecuteCommand(command, includeFromPath: null))
+                            allSucceeded = false;
                     }
-                    return true;
+                    return allSucceeded;
                 }
 
                 if (!string.IsNullOrWhiteSpace(configDTO.RunOneTimeFullStartupSyncBatch))
                 {
                     _logger.Log(LogLevel.Information, "Running full sync.");
-                    _rcloneRunner.ExecuteBatch(configDTO.RunOneTimeFullStartupSyncBatch);
-                    return true;
+                    return _rcloneRunner.ExecuteBatch(configDTO.RunOneTimeFullStartupSyncBatch);
                 }
 
                 _logger.Log(LogLevel.Information, "Skipping full sync.");

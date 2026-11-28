@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RcloneFileWatcher">
+  <!-- Blueprint Clear app tile (docs/brandbook.md, section 5): 64x64, rx 15, cobalt gradient,
+       4x4 tile grid (cell 10, gap 2). The lit tiles form an "R" - top bar, stem, bowl, and the
+       leg as the single accent tile. Rows sit on the grid lines (9, 21, 33, 45); the three
+       columns (15, 27, 39) centre the letter in the tile. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3A6CC0"/>
+      <stop offset="1" stop-color="#132A52"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="14.5" fill="none" stroke="#FFF" stroke-opacity=".14"/>
+
+  <!-- Layer 1: subtle background grid -->
+  <g fill="#FFF">
+    <rect x="3" y="9" width="10" height="22" rx="2" opacity=".08"/>
+    <rect x="3" y="33" width="10" height="22" rx="2" opacity=".12"/>
+    <rect x="51" y="9" width="10" height="10" rx="2" opacity=".10"/>
+    <rect x="51" y="21" width="10" height="34" rx="2" opacity=".06"/>
+    <rect x="27" y="21" width="10" height="10" rx="2" opacity=".14"/>
+    <rect x="39" y="33" width="10" height="10" rx="2" opacity=".08"/>
+    <rect x="27" y="45" width="10" height="10" rx="2" opacity=".10"/>
+  </g>
+
+  <!-- Layer 2: the "R" -->
+  <rect x="15" y="9" width="34" height="10" rx="2" fill="#FAF9F6"/>
+  <rect x="15" y="21" width="10" height="34" rx="2" fill="#BFDBFE"/>
+  <rect x="39" y="21" width="10" height="10" rx="2" fill="#93C5FD"/>
+  <rect x="27" y="33" width="10" height="10" rx="2" fill="#93C5FD"/>
+  <rect x="39" y="45" width="10" height="10" rx="2" fill="#FF9E9B"/>
+</svg>

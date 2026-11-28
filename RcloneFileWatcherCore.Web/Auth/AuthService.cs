@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using ILogger = RcloneFileWatcherCore.Infrastructure.Logging.Interfaces.ILogger;
+using LogLevel = RcloneFileWatcherCore.Enums.LogLevel;
 
 namespace RcloneFileWatcherCore.Web.Auth
 {
@@ -9,7 +11,7 @@ namespace RcloneFileWatcherCore.Web.Auth
     /// GUI access control. The on/off flag and the salted PBKDF2 password hash live in a small
     /// JSON file (gui-auth.json) so the password is never stored in plain text and the toggle
     /// survives restarts. With no file, access is open by default until a password is set in
-    /// the Security page.
+    /// the Security page. A file that exists but cannot be read locks access rather than opening it.
     /// </summary>
     public class AuthService : IAuthService
     {
@@ -18,13 +20,15 @@ namespace RcloneFileWatcherCore.Web.Auth
         private const int HashSize = 32;
 
         private readonly string _filePath;
+        private readonly ILogger _logger;
         private readonly object _lock = new object();
         private State _state;
 
-        public AuthService(string filePath)
+        public AuthService(string filePath, ILogger logger = null)
         {
             _filePath = filePath;
-            _state = Load() ?? new State();
+            _logger = logger;
+            _state = Load();
         }
 
         public bool Enabled
@@ -50,49 +54,57 @@ namespace RcloneFileWatcherCore.Web.Auth
             return !string.IsNullOrEmpty(hash) && VerifyHash(password, hash);
         }
 
+        /// <summary>Hashes and stores a new password. Throws if the file cannot be written; the
+        /// previous password then stays in effect.</summary>
         public void SetPassword(string password)
         {
             lock (_lock)
-            {
-                _state.PasswordHash = Hash(password);
-                Save();
-            }
+                Apply(new State { Enabled = _state.Enabled, PasswordHash = Hash(password) });
         }
 
+        /// <summary>Turns the password requirement on or off. Throws if the file cannot be
+        /// written; the previous setting then stays in effect.</summary>
         public void SetEnabled(bool enabled)
         {
             lock (_lock)
-            {
-                _state.Enabled = enabled;
-                Save();
-            }
+                Apply(new State { Enabled = enabled, PasswordHash = _state.PasswordHash });
         }
 
         private State Load()
         {
+            // No file at all is the documented default: open access until a password is set.
+            if (!File.Exists(_filePath))
+                return new State();
+
             try
             {
-                if (!File.Exists(_filePath))
-                    return null;
-                return JsonSerializer.Deserialize<State>(File.ReadAllText(_filePath));
+                var state = JsonSerializer.Deserialize<State>(File.ReadAllText(_filePath));
+                if (state != null)
+                    return state;
+                throw new InvalidDataException("The file holds no settings.");
             }
-            catch
+            catch (Exception ex)
             {
-                return null;
+                // The file is there but unreadable, so we cannot tell whether a password was
+                // required. Treating that as "no password" would open a protected GUI; lock it
+                // instead and say how to recover.
+                _logger?.Log(LogLevel.Critical,
+                    $"GUI access settings in {_filePath} could not be read. Access is locked until the file is repaired or deleted (deleting it re-opens the GUI without a password).", ex);
+                return new State { Enabled = true };
             }
         }
 
-        private void Save()
+        // Persist first and only then switch the in-memory state, so the running app and the file
+        // never disagree: a failed write is reported to the caller instead of silently leaving a
+        // password that is gone after the next restart. Written via a temp file + rename so a crash
+        // mid-write cannot leave a truncated file behind.
+        private void Apply(State next)
         {
-            try
-            {
-                var json = JsonSerializer.Serialize(_state, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(_filePath, json);
-            }
-            catch
-            {
-                // Persisting is best-effort; in-memory state still applies for this run.
-            }
+            var json = JsonSerializer.Serialize(next, new JsonSerializerOptions { WriteIndented = true });
+            var tempPath = _filePath + ".tmp";
+            File.WriteAllText(tempPath, json);
+            File.Move(tempPath, _filePath, overwrite: true);
+            _state = next;
         }
 
         private static string Hash(string password)

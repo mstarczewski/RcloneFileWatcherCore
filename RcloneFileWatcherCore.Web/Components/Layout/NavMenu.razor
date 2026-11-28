@@ -2,26 +2,27 @@
 @inject Loc L
 
 <div class="nav-brand">
-    <span class="nav-logo">⟳</span> RcloneFileWatcher
+    <img class="brand-logo" src="logo.svg" width="28" height="28" alt="" />
+    <span class="brand-text">Rclone<b>FileWatcher</b></span>
 </div>
 <nav class="nav-menu">
     <NavLink class="nav-item" href="" Match="NavLinkMatch.All">
-        <Icon Name="dashboard" Class="nav-icon" /> @L["nav.dashboard"]
+        <Icon Name="dashboard" Class="nav-icon" Tile="true" /> @L["nav.dashboard"]
     </NavLink>
     <NavLink class="nav-item" href="config">
-        <Icon Name="config" Class="nav-icon" /> @L["nav.config"]
+        <Icon Name="config" Class="nav-icon" Tile="true" /> @L["nav.config"]
     </NavLink>
     <NavLink class="nav-item" href="rclone">
-        <Icon Name="cloud" Class="nav-icon" /> @L["nav.rclone"]
+        <Icon Name="cloud" Class="nav-icon" Tile="true" /> @L["nav.rclone"]
     </NavLink>
     <NavLink class="nav-item" href="logs">
-        <Icon Name="logs" Class="nav-icon" /> @L["nav.logs"]
+        <Icon Name="logs" Class="nav-icon" Tile="true" /> @L["nav.logs"]
     </NavLink>
     <NavLink class="nav-item" href="notifications">
-        <Icon Name="mail" Class="nav-icon" /> @L["nav.notifications"]
+        <Icon Name="mail" Class="nav-icon" Tile="true" /> @L["nav.notifications"]
     </NavLink>
     <NavLink class="nav-item" href="security">
-        <Icon Name="lock" Class="nav-icon" /> @L["nav.security"]
+        <Icon Name="lock" Class="nav-icon" Tile="true" /> @L["nav.security"]
     </NavLink>
 </nav>
 
