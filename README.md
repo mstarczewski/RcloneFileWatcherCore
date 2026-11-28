@@ -18,15 +18,16 @@
 >### ℹ️ Secure backups
 > **This makes it possible to perform secure, real-time, encrypted backups to cloud storage providers supported by rclone.**
 
-The configuration is optimized for Windows and Linux. On Windows, it is recommended to compile the program yourself to avoid security warnings from system features like SmartScreen. On Linux, self-compilation is optional; there are no signed binaries restrictions.
+The configuration is optimized for Windows and Linux. On Windows, it is recommended to compile the program yourself to avoid security warnings from system features like SmartScreen. On Linux, self-compilation is optional; unsigned binaries run without restrictions.
 
 ---
 
 ## Web GUI preview
 
 The optional cross-platform web GUI (shown in English; Polish and German are also built in). The
-slideshow cycles through the main pages - **Dashboard**, **Configuration**, **Rclone** command
-preview, **Logs** (with kept errors), and **Security**:
+slideshow cycles through the pages - **Dashboard** (with the queue preview), **Configuration**
+(full-sync schedule and a watched path), **Rclone** command preview, **Logs** (with kept errors),
+**Notifications** and **Security** - and ends with the dark theme:
 
 ![RcloneFileWatcher web GUI](docs/screenshots/gui-slideshow.gif)
 
@@ -61,7 +62,7 @@ preview, **Logs** (with kept errors), and **Security**:
 - [rclone](https://rclone.org/downloads/) **version ≥ 1.56**
 - Supported OS:
   - **Windows** (tested, recommended to compile yourself to avoid security warnings)
-  - **Linux** (tested, no signed binaries restrictions)
+  - **Linux** (tested; unsigned binaries run without restrictions)
   - **macOS** (requires self-compilation and possible adaptation; not tested)
 
 ---
@@ -71,7 +72,7 @@ preview, **Logs** (with kept errors), and **Security**:
 1. Install and configure [rclone](https://rclone.org/)
 2. Download [source code or binaries](https://github.com/mstarczewski/RcloneFileWatcherCore/releases)
 3. ⚠️ **Windows only:** For security, it's recommended to compile the program yourself. Unsigned binaries may be blocked by system security features.  
-   **Linux:** Self-compilation is optional; there are no signed binaries restrictions.
+   **Linux:** Self-compilation is optional; unsigned binaries run without restrictions.
 
 ---
 
@@ -121,20 +122,19 @@ Create a config file named `RcloneFileWatcherCoreConfig.cfg` in the executable f
 
 ### Configuration Parameters
 
-* `"LogLevel": Information|Error `" – Sets the logging level. Multiple levels can be combined using the pipe (|), e.g. Trace|Debug|Information|Warning|Error|Critical|Always.
+* `"LogLevel": "Information|Error"` – Sets the logging level. Multiple levels can be combined using the pipe (|), e.g. `Trace|Debug|Information|Warning|Error|Critical|Always`. Empty = all levels.
 * `"LogPath": "RcloneFileWatcherCore.log"` – Specifies the log file path. Leave empty (`""`) to output logs to the console instead.
 * `"WatchingPath"` – Directory to monitor for changes
-* `"RcloneFilesFromPath"` – Path to the output file used with `--include-from` in rclone
-* `"RcloneBatch"` – Path to the batch script that runs rclone (executed every 30 seconds if changes are detected). This script **must** include the `--include-from` parameter
+* `"RcloneFilesFromPath"` – Path to the file the changed-files list is written to, for rclone's `--include-from`. The entries are rclone filter patterns: characters such as `[ ] { } * ?` in file names are escaped, and a created/renamed/deleted directory is written as `dir/**`
+* `"RcloneBatch"` – Path to the script that runs rclone (run every `SyncIntervalSeconds` while changes are queued). This script **must** include the `--include-from` parameter
 * `"ExcludeContains"` – List of substrings; any path containing these will be excluded
 * `"UpdateRclone"` – Section responsible for auto-updating rclone
-* `"Update"` – Enables automatic rclone updates
-* `"RclonePath"` – Path to the local `rclone.exe`
-* `"RcloneWebsiteCurrentVersionAddress"` – URL to the latest rclone binary
-* `"CheckUpdateHours"` – How often (in hours) to check for updates
-* `"SyncIntervalSeconds"` -	Interval between sync attempts (if changes detected)
-* `"RunOneTimeFullStartupSync"` -	Runs a full sync batch at startup
-* `"RunOneTimeFullStartupSyncBatch"` - Path to full sync batch script
+* `"Update"` – Enables automatic rclone updates (`rclone selfupdate`)
+* `"RclonePath"` – Path to the rclone executable to update
+* `"CheckUpdateHours"` – How often (in hours) to check for updates. `0` = check once at startup
+* `"SyncIntervalSeconds"` – Interval between sync attempts (if changes detected)
+* `"RunOneTimeFullStartupSync"` – Runs the full sync once at startup (in the background, so the watcher and the GUI are available right away)
+* `"RunOneTimeFullStartupSyncBatch"` – Path to full sync batch script
 * `"FullSyncSchedule"` – Weekly schedule for the automatic full sync: a list of `{ "Days": <bitmask>, "Time": "HH:mm" }` entries. Each entry fires on its selected weekdays at its time (local). `"Days"` is a bit set: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64 (so weekdays=31, weekend=96, every day=127). Add several entries for several runs a day. Empty list = no scheduled full sync (startup/manual still work). Edit it visually under **Configuration → Full sync** - you don't need to compute the bitmask by hand. (Replaces the old single `RunStartupScriptEveryDayAt`, which is migrated automatically.)
 * `"CollapseDirectoryChanges"` – When `true`, a whole created/renamed/deleted directory is passed to rclone as a single `dir/**` rule instead of every file under it (efficient for bursts of thousands of files; rclone walks just that subtree). Default `false`. (Configuration → General)
 * `"QuietPeriodSeconds"` – Debounce: defer the live sync while changes keep arriving and run only once none has appeared for this many seconds (so a long copy is synced after it settles, not in many partial runs). `0` = off. (Configuration → General)
@@ -189,7 +189,7 @@ mkdir -p /var/log/rclone
 
 ### Example rclone script (Windows) (`rclone_livesync_shared.bat`)
 
-```bash
+```bat
 @echo off
 setlocal
 for /f "delims=" %%a in (
@@ -204,7 +204,7 @@ rclone.exe sync --config="C:\rclone\rclone.conf" --include-from .\Logs\files-fro
 ```
 ### Example rclone script (Windows) (`rclone_startupsync.bat`)
 
-```bash
+```bat
 @echo off
 setlocal
 for /f "delims=" %%a in (
@@ -236,7 +236,9 @@ dotnet RcloneFileWatcherCore.Web.dll
 
 Then open <http://localhost:5005>. The GUI looks for `RcloneFileWatcherCoreConfig.cfg` in the
 working directory; if it is missing it starts empty so you can create the configuration from the
-browser.
+browser. A configuration the watcher cannot start with - for example a watched directory that no
+longer exists - does not stop the GUI either: the watcher stays stopped, the reason is in the log,
+and saving a corrected configuration starts it.
 
 The GUI is localized (English by default, plus Polish and German) with a theme toggle (auto -
 follows the system - light or dark; the visual system is described in `docs/brandbook.md`);
@@ -245,10 +247,10 @@ language is switchable from the top bar and new languages can be added by droppi
 
 ### Pages
 
-* **Dashboard** – live status (watcher state, queued changes, watched paths) and controls:
-  start/stop the watcher, sync now, full sync now, and **Stop rclone** (kills the running rclone).
-  Shows the rclone version/availability for each configured path and warns when `--dry-run` is on
-  or a sync is disabled.
+* **Dashboard** – live status (watcher state, queued changes with a **queue preview**, watched
+  paths) and controls: start/stop the watcher, sync now, full sync now, and **Stop rclone** (ends
+  the running job, not just the current rclone process). Shows the rclone version/availability for
+  each configured path and warns when `--dry-run` is on or a sync is disabled.
 * **Configuration** – tabbed editor (General / Full sync / Watched paths). Every field has a `?`
   tooltip. Each path and full-sync command has an **Enabled** toggle and can be imported from an
   existing `.bat`/`.sh` (a multi-command full-sync script is split into separate managed commands).
@@ -273,7 +275,8 @@ Each watched path (and the full sync) runs rclone in one of two modes:
     via **stdin** (`--include-from -`) so there is no temporary file on disk.
   - Common flags are first-class checkboxes/fields: `--bwlimit`, `--transfers`, `--checkers`,
     `--retries`, `--backup-dir`, `--suffix`, `--log-file`, `--create-empty-src-dirs`, `--use-mmap`,
-    `--fast-list`, `--update`, `--dry-run`; anything else goes in *extra arguments*.
+    `--fast-list`, `--update`, `--dry-run`; anything else goes in *extra arguments* - one token
+    per line, so a value that contains spaces stays a single argument.
   - Date/time placeholders are substituted at run time: `{datetime}` → `yyyy-MM-dd-HH-mm-ss`,
     `{date}`, `{time}`, `{year}` - e.g. `--suffix " [{datetime}]"`,
     `--backup-dir remote:$Archive/Shared/{year}`.
@@ -286,7 +289,8 @@ no restart. The password is stored **hashed** (PBKDF2) in `gui-auth.json` next t
 file is gitignored and must never be published). Minimum policy: 8+ characters with a letter and a
 digit. With no password set, access is open (intended for localhost). When exposing the GUI on a
 network, set a password and put it behind an **HTTPS reverse proxy** (over plain HTTP the password
-and cookie travel in clear text).
+and cookie travel in clear text). If `gui-auth.json` exists but cannot be read, access is locked
+rather than opened - repair the file, or delete it to start again without a password.
 
 ### Settings (`appsettings.json` / environment)
 
@@ -364,4 +368,4 @@ pushes to `master` (without `[release]`) do **not** create a release.
 
 * On Linux, you can run it as a background service using systemd or nohup.
 * On Windows, you can run this tool as a service using **[NSSM](https://nssm.cc/)** – the Non-Sucking Service Manager.
-* It is recommended to run  `RcloneFileWatcherCore` in the background continuously, and schedule a full rclone sync (Configuration → Full sync, or `FullSyncSchedule`) at least once per day to ensure data consistency. Ideally, the full sync should result in no changes if the watcher worked correctly.
+* It is recommended to run `RcloneFileWatcherCore` in the background continuously, and schedule a full rclone sync (Configuration → Full sync, or `FullSyncSchedule`) at least once per day to ensure data consistency. Ideally, the full sync should result in no changes if the watcher worked correctly.

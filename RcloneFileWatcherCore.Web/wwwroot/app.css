@@ -444,6 +444,7 @@ main {
 .grid {
     display: grid;
     gap: 16px;
+    margin-bottom: 12px;
 }
 
 /* Inside a grid the gap spaces the cards, not the sibling margin. */
@@ -511,8 +512,11 @@ main {
     white-space: nowrap;
 }
 
+/* Long values (a timestamp): smaller, and allowed to wrap rather than be cut off by the tile
+   when four tiles share a row on a mid-size screen. */
 .kpi-value.sm {
     font-size: 1.28rem;
+    white-space: normal;
 }
 
 /* A word instead of a number (e.g. "Running"): heading face, may wrap. */
