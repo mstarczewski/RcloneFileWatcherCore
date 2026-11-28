@@ -3,14 +3,17 @@ using Moq;
 using RcloneFileWatcherCore.App;
 using RcloneFileWatcherCore.Config;
 using RcloneFileWatcherCore.DTO;
+using RcloneFileWatcherCore.Enums;
 using RcloneFileWatcherCore.Infrastructure.Logging;
 using RcloneFileWatcherCore.Logic.Interfaces;
 using RcloneFileWatcherCore.Logic.Services;
 using RcloneFileWatcherCore.Status;
 using System.Collections.Concurrent;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace RcloneFileWatcherCore.Tests.App
 {
@@ -104,6 +107,64 @@ namespace RcloneFileWatcherCore.Tests.App
                 releaseSync.Set();
                 controller.Stop();
                 File.Delete(configFile);
+            }
+        }
+
+        [TestMethod]
+        public async Task SyncNow_RetriesAtOnce_AChangeThatWasWaitingForItsRetry()
+        {
+            var runnerMock = new Mock<IBatchExecutionService>();
+            runnerMock.Setup(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>()))
+                .Returns(true);
+            var logger = new Logger();
+            var fileDTOs = new ConcurrentDictionary<string, FileDTO>();
+            var status = new StatusService(fileDTOs, runnerMock.Object);
+            var watchDir = Directory.CreateTempSubdirectory().FullName;
+            var configFile = Path.GetTempFileName();
+            var configService = new ConfigService(new ConfigDTO
+            {
+                RunOneTimeFullStartupSync = false,
+                Path = new List<PathDTO>
+                {
+                    new PathDTO
+                    {
+                        WatchingPath = watchDir,
+                        SyncMode = SyncMode.Managed,
+                        RcloneCommand = new RcloneCommandDTO { Source = watchDir, Destination = "remote:dst" }
+                    }
+                }
+            }, configFile, logger);
+            using var controller = new RuntimeController(logger, new FileSystemService(), runnerMock.Object, status, configService, fileDTOs);
+
+            try
+            {
+                controller.Start();
+
+                // A change whose last rclone run failed: its next attempt is an hour away.
+                fileDTOs["k"] = new FileDTO
+                {
+                    SourcePath = watchDir,
+                    PathPreparedToSync = "gone.txt",
+                    FullPath = Path.Combine(watchDir, "gone.txt"),
+                    NotifyFilters = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                    WatcherChangeTypes = WatcherChangeTypes.Deleted,
+                    TimeStampTicks = 1,
+                    FailedAttempts = 4,
+                    NextAttemptUtcTicks = DateTime.UtcNow.AddHours(1).Ticks
+                };
+
+                var succeeded = await controller.SyncNowAsync();
+
+                // "Sync now" does not wait for the pause to run out.
+                Assert.IsTrue(succeeded);
+                runnerMock.Verify(x => x.ExecuteCommand(It.IsAny<RcloneCommandDTO>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>()), Times.Once);
+                Assert.AreEqual(0, fileDTOs.Count);
+            }
+            finally
+            {
+                controller.Stop();
+                File.Delete(configFile);
+                Directory.Delete(watchDir, recursive: true);
             }
         }
 

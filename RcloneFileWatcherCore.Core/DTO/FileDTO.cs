@@ -16,7 +16,15 @@ namespace RcloneFileWatcherCore.DTO
         public long EnqueuedUtcTicks { get; set; }
 
         /// <summary>How many rclone runs that included this change have failed. A failed run puts
-        /// its changes back in the queue; this bounds the retries.</summary>
+        /// its changes back in the queue; the count picks the pause before the next attempt.</summary>
         public int FailedAttempts { get; set; }
+
+        /// <summary>When the first of those failures happened (UTC ticks); 0 = never failed.
+        /// Bounds for how long the change keeps being retried.</summary>
+        public long FirstFailureUtcTicks { get; set; }
+
+        /// <summary>Earliest time (UTC ticks) the change may be handed to rclone again after a
+        /// failed run; 0 = any time. Until then it stays queued but is left out of sync cycles.</summary>
+        public long NextAttemptUtcTicks { get; set; }
     }
 }

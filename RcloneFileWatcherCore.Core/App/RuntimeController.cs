@@ -81,7 +81,15 @@ namespace RcloneFileWatcherCore.App
 
         /// <summary>Run a one-off live sync now; the task completes when rclone finishes so the
         /// GUI can keep its button disabled until then.</summary>
-        public Task<bool> SyncNowAsync() => RunJobAsync(ProcessCode.SyncRclone, "Manual sync requested");
+        public Task<bool> SyncNowAsync()
+        {
+            // "Sync now" means now: changes that are waiting out a pause after a failed run are
+            // due immediately, so the button also serves as "retry" once the link is back.
+            foreach (var change in _fileDTOs.Values)
+                change.NextAttemptUtcTicks = 0;
+
+            return RunJobAsync(ProcessCode.SyncRclone, "Manual sync requested");
+        }
 
         /// <summary>Run the full sync now; the task completes when rclone finishes.</summary>
         public Task<bool> FullSyncNowAsync() => RunJobAsync(ProcessCode.FullSyncRclone, "Manual full sync requested");

@@ -33,14 +33,16 @@ namespace RcloneFileWatcherCore.Logic.Services
         /// decides whether to write them to a file or pipe them to rclone via stdin.
         /// </summary>
         public List<string> PrepareFilesToSync(string sourcePath, long lastTimeStamp)
-            => PrepareFilesToSync(sourcePath, lastTimeStamp, out _);
+            => PrepareFilesToSync(sourcePath, lastTimeStamp, long.MaxValue, out _);
 
         /// <summary>
         /// Same as <see cref="PrepareFilesToSync(string, long)"/>, additionally returning the queue
         /// entries that were taken for this run in <paramref name="taken"/> so the caller can put
-        /// them back if rclone fails.
+        /// them back if rclone fails. Changes still waiting for a retry (their
+        /// <see cref="FileDTO.NextAttemptUtcTicks"/> is after <paramref name="nowUtcTicks"/>) are
+        /// left in the queue untouched.
         /// </summary>
-        public List<string> PrepareFilesToSync(string sourcePath, long lastTimeStamp, out List<KeyValuePair<string, FileDTO>> taken)
+        public List<string> PrepareFilesToSync(string sourcePath, long lastTimeStamp, long nowUtcTicks, out List<KeyValuePair<string, FileDTO>> taken)
         {
             taken = new List<KeyValuePair<string, FileDTO>>();
             _logger.Log(LogLevel.Information, $"Prepare files to sync {sourcePath}");
@@ -54,7 +56,9 @@ namespace RcloneFileWatcherCore.Logic.Services
             var filesToWrite = new HashSet<string>();
 
             var items = _fileList
-                .Where(x => x.Value.SourcePath == sourcePath && x.Value.TimeStampTicks <= lastTimeStamp)
+                .Where(x => x.Value.SourcePath == sourcePath
+                    && x.Value.TimeStampTicks <= lastTimeStamp
+                    && x.Value.NextAttemptUtcTicks <= nowUtcTicks)
                 .ToList();
 
             foreach (var item in items)

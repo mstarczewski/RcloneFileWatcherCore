@@ -11,25 +11,45 @@ namespace RcloneFileWatcherCore.Logic.Services
 {
     public class RcloneSyncService : IRcloneJobService
     {
-        // How many failed rclone runs a queued change survives before it is dropped.
-        private const int MaxSyncAttempts = 3;
+        // A change whose rclone run failed is tried again after a growing pause: 1, 5 and 15
+        // minutes, then every hour (the last entry repeats). A link that is down for a few
+        // minutes is covered by the short pauses; a longer outage by the hourly ones, without
+        // re-running rclone - and re-logging its errors - on every sync cycle.
+        private static readonly TimeSpan[] RetryDelays =
+        {
+            TimeSpan.FromMinutes(1),
+            TimeSpan.FromMinutes(5),
+            TimeSpan.FromMinutes(15),
+            TimeSpan.FromHours(1)
+        };
+
+        // How long a change keeps being retried, counted from its first failure. After that it
+        // is dropped with an error, so a file that can never be synced does not retry forever.
+        private static readonly TimeSpan RetryWindow = TimeSpan.FromHours(24);
 
         private readonly ILogger _logger;
         private readonly FilePrepareService _filePrepare;
         private readonly ConcurrentDictionary<string, FileDTO> _fileDTOs;
         private readonly IBatchExecutionService _rcloneRunner;
+        private readonly Func<DateTime> _utcNow;
 
-        public RcloneSyncService(ILogger logger, FilePrepareService filePrepare, ConcurrentDictionary<string, FileDTO> fileDTOs, IBatchExecutionService rcloneRunner)
+        /// <param name="utcNow">Clock used for the retry schedule and the quiet period; the
+        /// system clock when omitted (tests pass their own).</param>
+        public RcloneSyncService(ILogger logger, FilePrepareService filePrepare, ConcurrentDictionary<string, FileDTO> fileDTOs, IBatchExecutionService rcloneRunner, Func<DateTime> utcNow = null)
         {
             _logger = logger;
             _filePrepare = filePrepare;
             _fileDTOs = fileDTOs;
             _rcloneRunner = rcloneRunner;
+            _utcNow = utcNow ?? (() => DateTime.UtcNow);
         }
         public bool Execute(ConfigDTO configDTO)
         {
             try
             {
+                // Changes waiting for a retry are not part of this cycle until their time comes.
+                var nowTicks = _utcNow().Ticks;
+
                 // Optional quiet-period debounce: while changes keep arriving (e.g. a long copy),
                 // wait until they settle (no new change for QuietPeriodSeconds) before syncing,
                 // capped by QuietPeriodMaxWaitSeconds so continuous activity can't starve the sync.
@@ -39,13 +59,16 @@ namespace RcloneFileWatcherCore.Logic.Services
                     var count = 0;
                     foreach (var dto in _fileDTOs.Values)
                     {
+                        // An old change that is waiting for a retry must not look like "the oldest
+                        // has waited long enough" and switch the debounce off for the new ones.
+                        if (dto.NextAttemptUtcTicks > nowTicks)
+                            continue;
                         count++;
                         if (dto.EnqueuedUtcTicks > newest) newest = dto.EnqueuedUtcTicks;
                         if (dto.EnqueuedUtcTicks < oldest) oldest = dto.EnqueuedUtcTicks;
                     }
                     if (count > 0)
                     {
-                        var nowTicks = DateTime.UtcNow.Ticks;
                         var quietS = (nowTicks - newest) / (double)TimeSpan.TicksPerSecond;
                         var waitedS = (nowTicks - oldest) / (double)TimeSpan.TicksPerSecond;
                         var maxWait = configDTO.QuietPeriodMaxWaitSeconds > 0 ? configDTO.QuietPeriodMaxWaitSeconds : int.MaxValue;
@@ -62,7 +85,7 @@ namespace RcloneFileWatcherCore.Logic.Services
                 long lastTimeStamp = Globals.TimeStamp.GetTimestampTicks();
                 Globals.TimeStamp.SetTimestampTicks();
                 var sourcePathList = _fileDTOs
-                    .Where(x => x.Value.TimeStampTicks <= lastTimeStamp)
+                    .Where(x => x.Value.TimeStampTicks <= lastTimeStamp && x.Value.NextAttemptUtcTicks <= nowTicks)
                     .Select(x => x.Value.SourcePath)
                     .Distinct()
                     .ToList();
@@ -83,7 +106,7 @@ namespace RcloneFileWatcherCore.Logic.Services
                         break;
                     }
 
-                    var files = _filePrepare.PrepareFilesToSync(sourcePath, lastTimeStamp, out var taken);
+                    var files = _filePrepare.PrepareFilesToSync(sourcePath, lastTimeStamp, nowTicks, out var taken);
                     if (files == null || files.Count == 0)
                         continue;
 
@@ -157,34 +180,62 @@ namespace RcloneFileWatcherCore.Logic.Services
         }
 
         /// <summary>
-        /// Puts the changes of a failed run back in the queue so the next cycle retries them,
-        /// instead of losing them until the next full sync. Retries are bounded by
-        /// <see cref="MaxSyncAttempts"/> so one permanently failing file can't keep the same run
-        /// (and its errors) repeating forever. A run stopped by the user is not counted as a failure.
+        /// Puts the changes of a failed run back in the queue instead of losing them until the
+        /// next full sync. Each is retried after a growing pause (<see cref="RetryDelays"/>) for
+        /// up to <see cref="RetryWindow"/> from its first failure; past that it is dropped and an
+        /// error is logged, so it shows in the kept errors and in the error e-mail. A change that
+        /// is waiting does not hold back new ones - they go out in the next cycle as usual. A run
+        /// stopped by the user is not a failure: its changes are simply due again.
         /// </summary>
         private void Requeue(string sourcePath, List<KeyValuePair<string, FileDTO>> taken, bool stopped)
         {
-            int requeued = 0, givenUp = 0;
+            if (stopped)
+            {
+                var kept = 0;
+                foreach (var entry in taken)
+                {
+                    // TryAdd: a newer event for the same path that arrived meanwhile takes precedence.
+                    if (_fileDTOs.TryAdd(entry.Key, entry.Value))
+                        kept++;
+                }
+                if (kept > 0)
+                    _logger.Log(Enums.LogLevel.Information, $"Sync {sourcePath} was stopped: {kept} change(s) stay queued.");
+                return;
+            }
+
+            var now = _utcNow().Ticks;
+            var givenUp = 0;
+            var retries = new SortedDictionary<TimeSpan, int>();
             foreach (var entry in taken)
             {
-                if (!stopped)
-                    entry.Value.FailedAttempts++;
+                var change = entry.Value;
+                change.FailedAttempts++;
+                if (change.FirstFailureUtcTicks == 0)
+                    change.FirstFailureUtcTicks = now;
 
-                if (entry.Value.FailedAttempts >= MaxSyncAttempts)
+                if (now - change.FirstFailureUtcTicks >= RetryWindow.Ticks)
                 {
                     givenUp++;
                     continue;
                 }
 
-                // TryAdd: a newer event for the same path that arrived meanwhile takes precedence.
-                if (_fileDTOs.TryAdd(entry.Key, entry.Value))
-                    requeued++;
+                var delay = RetryDelays[Math.Min(change.FailedAttempts, RetryDelays.Length) - 1];
+                change.NextAttemptUtcTicks = now + delay.Ticks;
+                if (_fileDTOs.TryAdd(entry.Key, change))
+                    retries[delay] = retries.TryGetValue(delay, out var n) ? n + 1 : 1;
             }
 
-            if (requeued > 0)
-                _logger.Log(Enums.LogLevel.Warning, $"Sync {sourcePath} did not complete: {requeued} change(s) re-queued for the next cycle.");
+            if (retries.Count > 0)
+            {
+                var schedule = string.Join(", ", retries.Select(r => $"{r.Value} change(s) in {r.Key.TotalMinutes:F0} min"));
+                _logger.Log(Enums.LogLevel.Warning,
+                    $"Sync {sourcePath} did not complete; will retry {schedule} (a change is retried for up to {RetryWindow.TotalHours:F0} h).");
+            }
             if (givenUp > 0)
-                _logger.Log(Enums.LogLevel.Warning, $"Sync {sourcePath}: giving up on {givenUp} change(s) after {MaxSyncAttempts} failed attempts; the next full sync will reconcile them.");
+            {
+                _logger.Log(Enums.LogLevel.Error,
+                    $"Sync {sourcePath}: giving up on {givenUp} change(s) that kept failing for {RetryWindow.TotalHours:F0} h. They are no longer queued - run a full sync to reconcile them.");
+            }
         }
     }
 }

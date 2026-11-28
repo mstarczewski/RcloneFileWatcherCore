@@ -40,6 +40,7 @@ preview, **Logs** (with kept errors), and **Security**:
   - **Managed mode** – build the rclone command from fields; the app runs rclone directly and injects `--include-from` automatically
 - Changed-file list passed to rclone **via stdin** (`--include-from -`) - no on-disk exchange file needed (handles very large lists)
 - Live rclone output captured into the log (both managed and script mode); `{datetime}`/`{date}`/`{time}`/`{year}` placeholders substituted at run time
+- A failed live sync is **retried**: its changes stay queued and go out again after 1, 5 and 15 minutes, then hourly for up to 24 hours (new changes are not held back; **Sync now** retries at once). A change that still fails after that is dropped with an error - run a full sync to reconcile
 - Optional full-sync at startup and/or on a **weekly schedule** (pick weekdays + times, several runs a day) - **also configurable as managed commands**
 - Enable/disable individual watched paths or full-sync commands without deleting them
 - Optionally auto-updates the rclone binary
@@ -322,6 +323,14 @@ folder. On Linux use systemd; on Windows use a service manager such as NSSM.
 
 One-click publishers (Windows, no Visual Studio needed): **`publish-web-win.cmd`** (Windows web
 folder), **`publish-web-linux.cmd`** (Debian/Linux web folder), **`publish-tray.cmd`** (tray exe).
+
+To update an existing Linux installation that runs as a systemd service (e.g. in an LXC
+container) from a development machine, use **`deploy/update-lxc.sh user@host`**: it publishes the
+web project, uploads it over SSH and replaces the application files in place. The configuration,
+`gui-auth.json`, `notifications.json`, `keys/`, the server's `appsettings.json` and your own
+scripts are left alone; the previous version is kept in `<install dir>.prev` and is restored
+automatically if the new one does not answer. Try `DRY_RUN=1` first; the options are listed at the
+top of the script.
 
 ---
 

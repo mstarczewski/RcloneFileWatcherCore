@@ -184,11 +184,35 @@ namespace RcloneFileWatcherCore.Tests.Services
                 WatcherChangeTypes = WatcherChangeTypes.Created
             };
 
-            var result = _service.PrepareFilesToSync("d:\\TestPath", 0, out var taken);
+            var result = _service.PrepareFilesToSync("d:\\TestPath", 0, long.MaxValue, out var taken);
 
             CollectionAssert.AreEquivalent(new List<string> { @"Report \[final\].pdf", @"New \[dir\]/**" }, result);
             Assert.AreEqual(2, taken.Count);
             Assert.AreEqual(0, _fileList.Count);
+        }
+
+        [TestMethod]
+        public void PrepareFilesToSync_LeavesChangesThatAreWaitingForARetry()
+        {
+            _fileSystemMock.Setup(x => x.FileExists(It.IsAny<string>())).Returns(true);
+            FileDTO Change(string name, long nextAttempt) => new FileDTO
+            {
+                SourcePath = "d:\\TestPath",
+                PathPreparedToSync = name,
+                FullPath = "d:\\TestPath\\" + name,
+                NotifyFilters = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                WatcherChangeTypes = WatcherChangeTypes.Changed,
+                NextAttemptUtcTicks = nextAttempt
+            };
+            _fileList["due"] = Change("due.txt", nextAttempt: 100);
+            _fileList["waiting"] = Change("waiting.txt", nextAttempt: 101);
+
+            var result = _service.PrepareFilesToSync("d:\\TestPath", 0, nowUtcTicks: 100, out var taken);
+
+            CollectionAssert.AreEquivalent(new List<string> { "due.txt" }, result);
+            Assert.AreEqual(1, taken.Count);
+            Assert.IsTrue(_fileList.ContainsKey("waiting"), "A change whose retry time has not come stays queued.");
+            Assert.IsFalse(_fileList.ContainsKey("due"));
         }
 
         [TestMethod]
