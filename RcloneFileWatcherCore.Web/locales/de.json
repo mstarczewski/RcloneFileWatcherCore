@@ -155,7 +155,7 @@
   "cfg.watchDir.h": "Auf Änderungen überwachtes Verzeichnis. Jede Änderung wird in die Warteschlange gestellt und von rclone synchronisiert.",
   "cfg.includeFromFile.h": "Datei mit den geänderten Pfaden, die rclone über --include-from übergeben wird. Im Managed-+-stdin-Modus wird sie über stdin gesendet, statt auf die Festplatte geschrieben.",
   "cfg.scriptFile.h": "Pfad zum .bat/.sh-Skript für die Live-Synchronisierung dieses Pfades.",
-  "cfg.exclude.h": "Teilzeichenfolgen; jeder geänderte Pfad, der eine davon enthält, wird ignoriert (nicht synchronisiert). Einer pro Zeile.",
+  "cfg.exclude.h": "Teilzeichenfolgen; jeder geänderte Pfad, der eine davon enthält, wird ignoriert (nicht synchronisiert). Einer pro Zeile. Ein Ordner wird mit abschließendem Schrägstrich verglichen, daher überspringt z. B. /target/ einen Build-Ausgabeordner samt Inhalt.",
   "cfg.cmdCommand.h": "Rclone-Unterbefehl: sync (Ziel = Quelle, löscht Überzähliges), copy (nur hinzufügen/aktualisieren), move (kopieren und Quelle löschen).",
   "cfg.cmdSource.h": "Pfad oder Remote, von dem rclone liest. Bei überwachten Pfaden meist das überwachte Verzeichnis.",
   "cfg.cmdDest.h": "Rclone-Ziel im Format remote:Pfad (das konfigurierte Remote und der Zielordner).",

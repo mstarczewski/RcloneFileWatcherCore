@@ -257,7 +257,7 @@ namespace RcloneFileWatcherCore.Web.Localization
             ["cfg.watchDir.h"] = "Directory watched for changes. Any change here is queued and synced by rclone.",
             ["cfg.includeFromFile.h"] = "File listing changed paths passed to rclone via --include-from. In managed + stdin mode it is sent through stdin instead of being written to disk.",
             ["cfg.scriptFile.h"] = "Path to the .bat/.sh script run for this path's live sync.",
-            ["cfg.exclude.h"] = "Substrings; any changed path containing one is ignored (not synced). One per line.",
+            ["cfg.exclude.h"] = "Substrings; any changed path containing one is ignored (not synced). One per line. A folder is matched with a trailing slash, so e.g. /target/ skips a build-output folder and everything in it.",
             ["cfg.cmdCommand.h"] = "rclone subcommand: sync (make destination match source, deletes extras), copy (add/update only), move (copy then delete source).",
             ["cfg.cmdSource.h"] = "Path or remote rclone reads from. For watched paths this is usually the watched directory.",
             ["cfg.cmdDest.h"] = "rclone destination in remote:path form (the configured remote and target folder).",

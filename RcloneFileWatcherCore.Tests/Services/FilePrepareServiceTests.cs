@@ -216,6 +216,73 @@ namespace RcloneFileWatcherCore.Tests.Services
         }
 
         [TestMethod]
+        public void FolderExclusion_AlsoCoversTheEventForTheFolderItself()
+        {
+            var sep = Path.DirectorySeparatorChar;
+            var exclusions = new List<string> { $"{sep}target{sep}" };
+            FileDTO Dir(string path, WatcherChangeTypes change) => new FileDTO
+            {
+                FullPath = path,
+                NotifyFilters = NotifyFilters.DirectoryName,
+                WatcherChangeTypes = change
+            };
+            var project = $"{sep}srv{sep}Repos{sep}Rust{sep}RustCommander";
+            _fileSystemMock.Setup(x => x.DirectoryExists(It.IsAny<string>())).Returns(false);
+
+            // "cargo clean" deletes target/ itself: without the trailing separator the event's path
+            // (".../target") does not contain "/target/", and "target/**" would reach rclone.
+            Assert.IsTrue(_service.IsFileFiltered(Dir($"{project}{sep}target", WatcherChangeTypes.Deleted), exclusions));
+            Assert.IsTrue(_service.IsFileFiltered(Dir($"{project}{sep}target{sep}release{sep}build{sep}parking", WatcherChangeTypes.Deleted), exclusions));
+            // A folder that only starts with the same letters is not excluded.
+            Assert.IsFalse(_service.IsFileFiltered(Dir($"{project}{sep}targets", WatcherChangeTypes.Deleted), exclusions));
+        }
+
+        [TestMethod]
+        public void ExclusionWrittenWithForwardSlashes_MatchesOnEveryPlatform()
+        {
+            // The docs recommend "/target/"; on Windows the event paths use backslashes.
+            var sep = Path.DirectorySeparatorChar;
+            var dir = new FileDTO
+            {
+                FullPath = $"{sep}srv{sep}Rust{sep}App{sep}target{sep}release",
+                NotifyFilters = NotifyFilters.DirectoryName,
+                WatcherChangeTypes = WatcherChangeTypes.Deleted
+            };
+            _fileSystemMock.Setup(x => x.DirectoryExists(It.IsAny<string>())).Returns(false);
+
+            Assert.IsTrue(_service.IsFileFiltered(dir, new List<string> { "/target/" }));
+        }
+
+        [TestMethod]
+        public void EmptyExclusionEntry_DoesNotExcludeEverything()
+        {
+            var file = new FileDTO
+            {
+                FullPath = "d:\\TestPath\\keep.txt",
+                NotifyFilters = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                WatcherChangeTypes = WatcherChangeTypes.Changed
+            };
+            _fileSystemMock.Setup(x => x.FileExists(file.FullPath)).Returns(true);
+
+            Assert.IsFalse(_service.IsFileFiltered(file, new List<string> { "", ".tmp" }));
+        }
+
+        [TestMethod]
+        public void FolderExclusion_DoesNotMatchAFileOfThatName()
+        {
+            var sep = Path.DirectorySeparatorChar;
+            var file = new FileDTO
+            {
+                FullPath = $"{sep}srv{sep}notes{sep}target",
+                NotifyFilters = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                WatcherChangeTypes = WatcherChangeTypes.Changed
+            };
+            _fileSystemMock.Setup(x => x.FileExists(file.FullPath)).Returns(true);
+
+            Assert.IsFalse(_service.IsFileFiltered(file, new List<string> { $"{sep}target{sep}" }));
+        }
+
+        [TestMethod]
         public void CollapseDirectoryRules_DropsEntriesUnderADirectoryRule()
         {
             var input = new List<string> { "a/**", "a/f1.txt", "a/sub/f2.txt", "b/f3.txt" };

@@ -48,7 +48,7 @@ slideshow cycles through the pages - **Dashboard** (with the queue preview), **C
 - Cross-platform **web GUI** (Blazor Server) for configuration, live status/logs and rclone command building:
   - Live dashboard with start/stop, sync-now, full-sync-now and a **Stop rclone** button
   - rclone availability + version shown per configured path
-  - Errors are **kept visible** in the log until cleared (they don't scroll away)
+  - Errors are **kept visible** in the log until cleared (they don't scroll away); rclone errors that rclone recovers from by its own retry are only warnings
   - Warnings when a command has `--dry-run` enabled or a sync is disabled
   - GUI-managed password (hashed, runtime on/off), light/dark/auto theme, and English/Polish/German UI
 - Hot-reload: configuration changes apply **without restarting** (the watcher is rebuilt live)
@@ -127,7 +127,7 @@ Create a config file named `RcloneFileWatcherCoreConfig.cfg` in the executable f
 * `"WatchingPath"` – Directory to monitor for changes
 * `"RcloneFilesFromPath"` – Path to the file the changed-files list is written to, for rclone's `--include-from`. The entries are rclone filter patterns: characters such as `[ ] { } * ?` in file names are escaped, and a created/renamed/deleted directory is written as `dir/**`
 * `"RcloneBatch"` – Path to the script that runs rclone (run every `SyncIntervalSeconds` while changes are queued). This script **must** include the `--include-from` parameter
-* `"ExcludeContains"` – List of substrings; any path containing these will be excluded
+* `"ExcludeContains"` – List of substrings; any changed path containing one is excluded from the live sync. A directory is matched with a trailing separator, so `/target/` leaves out a folder named `target` together with everything in it (e.g. Rust build output) - see the note on build output below
 * `"UpdateRclone"` – Section responsible for auto-updating rclone
 * `"Update"` – Enables automatic rclone updates (`rclone selfupdate`)
 * `"RclonePath"` – Path to the rclone executable to update
@@ -281,6 +281,20 @@ Each watched path (and the full sync) runs rclone in one of two modes:
     `{date}`, `{time}`, `{year}` - e.g. `--suffix " [{datetime}]"`,
     `--backup-dir remote:$Archive/Shared/{year}`.
 
+### rclone errors
+
+rclone retries a failed sync on its own (`--retries`, 3 by default) and prints the errors of every
+attempt at `ERROR` level - even when the next attempt succeeds. That is the usual outcome when the
+source changes while rclone walks it: a directory listed a moment ago is gone (`error reading
+source directory: directory not found`), rclone retries, and the retry passes. The app therefore
+logs rclone's `ERROR` lines as **warnings** while rclone may still recover, and reports **one
+error** - kept in the Logs panel and e-mailed - only when rclone gives up: its last attempt
+failed, or it could not retry. That error quotes the lines of the failing attempt. `CRITICAL`
+lines (rclone stops at once) are errors right away. In script mode, rclone errors that rclone
+never settled are reported when the script ends, whatever its exit code. After **Stop rclone** they
+are only a warning. A real error in a long run is therefore reported only once rclone's last
+attempt has failed - later than before, but without the false alarms.
+
 ### Authentication
 
 Access control is managed entirely from the **Security** page (no setting needed): toggle the
@@ -368,4 +382,5 @@ pushes to `master` (without `[release]`) do **not** create a release.
 
 * On Linux, you can run it as a background service using systemd or nohup.
 * On Windows, you can run this tool as a service using **[NSSM](https://nssm.cc/)** – the Non-Sucking Service Manager.
+* Leave out folders that change constantly and can be rebuilt - build output such as Rust's `target/`, `node_modules/`, `bin/` and `obj/`. They make every sync race against the build (and fill the queue) without anything worth backing up. Add them to `"ExcludeContains"` for the live sync (e.g. `/target/`) and as an rclone exclude for the full sync (e.g. `--exclude "Rust/*/target/**"`) - or keep them out of the synced tree altogether, for example with a Syncthing ignore pattern when the folder arrives through Syncthing.
 * It is recommended to run `RcloneFileWatcherCore` in the background continuously, and schedule a full rclone sync (Configuration → Full sync, or `FullSyncSchedule`) at least once per day to ensure data consistency. Ideally, the full sync should result in no changes if the watcher worked correctly.

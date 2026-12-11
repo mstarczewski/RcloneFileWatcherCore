@@ -200,7 +200,7 @@ namespace RcloneFileWatcherCore.Logic.Services
             bool fileExists = _fileSystem.FileExists(fileDTO.FullPath);
             bool directoryExists = _fileSystem.DirectoryExists(fileDTO.FullPath);
             bool isCreatedDeletedRenamed = IsCreatedDeletedRenamed(fileDTO.WatcherChangeTypes);
-            bool isExcluded = IsExcluded(fileDTO.FullPath, excludeContains);
+            bool isExcluded = IsExcluded(ExclusionMatchPath(fileDTO), excludeContains);
 
             if ((IsExistingFile(fileDTO, fileExists)
                  || IsDeletedFile(fileDTO, fileExists)
@@ -248,7 +248,28 @@ namespace RcloneFileWatcherCore.Logic.Services
 
         private static bool IsExcluded(string fullPath, List<string> excludeContains)
         {
-            return excludeContains != null && excludeContains.Any(x => fullPath.Contains(x));
+            if (excludeContains == null || excludeContains.Count == 0)
+                return false;
+
+            // Paths use '\' on Windows, but exclusions are often written with '/' (as in the
+            // docs: "/target/"), so match either spelling there.
+            var slashed = Path.DirectorySeparatorChar == '\\' ? fullPath.Replace('\\', '/') : fullPath;
+
+            // An empty entry would be contained in every path and silently stop the live sync.
+            return excludeContains.Any(x => !string.IsNullOrEmpty(x) && (fullPath.Contains(x) || slashed.Contains(x)));
+        }
+
+        // The path the exclusion substrings are matched against. A directory event gets a trailing
+        // separator, so an exclusion written as a folder - e.g. "/target/" for a Rust build output -
+        // covers the event for that folder itself (".../target" created or deleted) and not only
+        // the paths inside it. Without it, "target/**" would still reach rclone.
+        private static string ExclusionMatchPath(FileDTO fileDTO)
+        {
+            var path = fileDTO.FullPath ?? string.Empty;
+            var isDirectory = fileDTO.NotifyFilters == NotifyFilters.DirectoryName;
+            if (!isDirectory || path.EndsWith(Path.DirectorySeparatorChar) || path.EndsWith(Path.AltDirectorySeparatorChar))
+                return path;
+            return path + Path.DirectorySeparatorChar;
         }
 
         private bool IsFileReady(string filename)

@@ -77,10 +77,12 @@ namespace RcloneFileWatcherCore.Logic.Services
             {
                 // Capture the script's output (the rclone it runs) so it shows in the GUI log too,
                 // matching managed mode - previously script-mode output was lost.
-                process.OutputDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(e.Data); };
-                process.ErrorDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(e.Data); };
+                var output = new RcloneOutputTracker();
+                process.OutputDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(output, e.Data); };
+                process.ErrorDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(output, e.Data); };
 
                 _logger.Log(LogLevel.Information, $"Starting Rclone with batch file: {batchPath}");
+                var cancelGeneration = CancelGeneration;
                 process.Start();
                 _running[process.Id] = process;
                 process.BeginOutputReadLine();
@@ -88,6 +90,10 @@ namespace RcloneFileWatcherCore.Logic.Services
                 try
                 {
                     process.WaitForExit();
+                    // The script's exit code may come from another command, so it doesn't vouch
+                    // for errors rclone left without a verdict.
+                    LogFinish(output.Finish(process.ExitCode, exitCodeIsRclones: false,
+                        stoppedOnRequest: CancelGeneration != cancelGeneration));
                     _logger.Log(LogLevel.Information, $"Rclone process exited with code: {process.ExitCode}");
                     return process.ExitCode == 0;
                 }
@@ -158,13 +164,15 @@ namespace RcloneFileWatcherCore.Logic.Services
             try
             {
                 using var process = new Process { StartInfo = startInfo };
-                process.OutputDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(e.Data); };
-                process.ErrorDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(e.Data); };
+                var output = new RcloneOutputTracker();
+                process.OutputDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(output, e.Data); };
+                process.ErrorDataReceived += (s, e) => { if (e.Data != null) LogRcloneLine(output, e.Data); };
 
                 var commandLine = string.Join(" ", new[] { startInfo.FileName }
                     .Concat(arguments)
                     .Select(a => a.Contains(' ') ? $"\"{a}\"" : a));
                 _logger.Log(LogLevel.Information, $"Starting rclone: {commandLine}");
+                var cancelGeneration = CancelGeneration;
                 process.Start();
                 pid = process.Id;
                 _running[pid] = process;
@@ -192,7 +200,7 @@ namespace RcloneFileWatcherCore.Logic.Services
                 {
                     tailCts = new CancellationTokenSource();
                     var token = tailCts.Token;
-                    tailTask = Task.Run(() => TailLogFile(logFilePath, logStartOffset, token));
+                    tailTask = Task.Run(() => TailLogFile(logFilePath, logStartOffset, output, token));
                 }
 
                 process.WaitForExit();
@@ -200,13 +208,17 @@ namespace RcloneFileWatcherCore.Logic.Services
 
                 if (tailCts != null)
                 {
-                    // Let the tail drain the last lines rclone flushed, then stop it.
+                    // Let the tail drain the last lines rclone flushed, then stop it. After the
+                    // cancel it reads to the end of the file and returns; wait for that (bounded),
+                    // because the tracker's verdict below must see every line.
                     Thread.Sleep(300);
                     tailCts.Cancel();
-                    try { tailTask?.Wait(2000); } catch { /* best effort */ }
+                    try { tailTask?.Wait(TimeSpan.FromSeconds(30)); } catch { /* best effort */ }
                     tailCts.Dispose();
                 }
 
+                LogFinish(output.Finish(process.ExitCode, exitCodeIsRclones: true,
+                    stoppedOnRequest: CancelGeneration != cancelGeneration));
                 _logger.Log(LogLevel.Information, $"Rclone process exited with code: {process.ExitCode}");
                 return process.ExitCode == 0;
             }
@@ -222,7 +234,7 @@ namespace RcloneFileWatcherCore.Logic.Services
             }
         }
 
-        private void TailLogFile(string path, long startOffset, CancellationToken ct)
+        private void TailLogFile(string path, long startOffset, RcloneOutputTracker output, CancellationToken ct)
         {
             try
             {
@@ -249,12 +261,12 @@ namespace RcloneFileWatcherCore.Logic.Services
                 {
                     string line;
                     while ((line = reader.ReadLine()) != null)
-                        LogRcloneLine(line);
+                        LogRcloneLine(output, line);
 
                     if (ct.IsCancellationRequested)
                     {
                         while ((line = reader.ReadLine()) != null)
-                            LogRcloneLine(line);
+                            LogRcloneLine(output, line);
                         break;
                     }
                     Thread.Sleep(300);
@@ -266,36 +278,19 @@ namespace RcloneFileWatcherCore.Logic.Services
             }
         }
 
-        private void LogRcloneLine(string line)
+        // Logs a line of rclone output at the level the tracker gives it: rclone's ERROR lines
+        // become warnings while rclone may still recover from them, and an error is logged only
+        // when rclone gives up (see RcloneOutputTracker).
+        private void LogRcloneLine(RcloneOutputTracker output, string line)
         {
-            _logger.Log(MapRcloneLevel(line), $"[rclone] {line}");
+            foreach (var entry in output.Classify(line))
+                _logger.Log(entry.Level, $"[rclone] {entry.Message}");
         }
 
-        // rclone prints its level as a word followed by a colon, e.g. "... ERROR : msg" or
-        // "... CRITICAL: msg" (spacing varies) - match the word + colon rather than " LEVEL ".
-        private static readonly System.Text.RegularExpressions.Regex RcloneLevel =
-            new System.Text.RegularExpressions.Regex(
-                @"\b(ERROR|CRITICAL|FATAL|WARNING|NOTICE|INFO|DEBUG)\b\s*:",
-                System.Text.RegularExpressions.RegexOptions.Compiled);
-
-        /// <summary>Maps rclone's own log severity (ERROR/CRITICAL/WARNING/NOTICE/INFO/DEBUG) to our
-        /// LogLevel so the GUI level filter works, errors are retained, and they stand out.</summary>
-        private static LogLevel MapRcloneLevel(string line)
+        private void LogFinish(RcloneOutputTracker.Entry? leftover)
         {
-            var match = RcloneLevel.Match(line);
-            if (match.Success)
-            {
-                switch (match.Groups[1].Value.ToUpperInvariant())
-                {
-                    case "ERROR":
-                    case "CRITICAL":
-                    case "FATAL": return LogLevel.Error;
-                    case "WARNING": return LogLevel.Warning;
-                    case "DEBUG": return LogLevel.Debug;
-                }
-            }
-            // NOTICE / INFO and lines without a level (e.g. transfer stats) -> Information.
-            return LogLevel.Information;
+            if (leftover is RcloneOutputTracker.Entry entry)
+                _logger.Log(entry.Level, $"[rclone] {entry.Message}");
         }
 
         private static string ExtractFlagValue(IReadOnlyList<string> args, string flag)

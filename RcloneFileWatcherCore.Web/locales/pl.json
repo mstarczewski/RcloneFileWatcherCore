@@ -155,7 +155,7 @@
   "cfg.watchDir.h": "Katalog obserwowany pod kątem zmian. Każda zmiana trafia do kolejki i jest synchronizowana przez rclone.",
   "cfg.includeFromFile.h": "Plik z listą zmienionych ścieżek przekazywany do rclone przez --include-from. W trybie managed + stdin lista idzie przez stdin zamiast na dysk.",
   "cfg.scriptFile.h": "Ścieżka do skryptu .bat/.sh uruchamianego dla synchronizacji na żywo tej ścieżki.",
-  "cfg.exclude.h": "Podciągi; każda zmieniona ścieżka zawierająca dany podciąg jest pomijana (nie synchronizowana). Jeden na linię.",
+  "cfg.exclude.h": "Podciągi; każda zmieniona ścieżka zawierająca dany podciąg jest pomijana (nie synchronizowana). Jeden na linię. Folder jest dopasowywany z ukośnikiem na końcu, więc np. /target/ pomija folder z wynikami kompilacji wraz z całą zawartością.",
   "cfg.cmdCommand.h": "Podkomenda rclone: sync (cel = źródło, usuwa nadmiarowe), copy (tylko dodaje/aktualizuje), move (kopiuje i usuwa źródło).",
   "cfg.cmdSource.h": "Ścieżka lub remote, z którego rclone czyta. Dla obserwowanych ścieżek zwykle katalog obserwowany.",
   "cfg.cmdDest.h": "Cel rclone w formacie remote:ścieżka (skonfigurowany remote i folder docelowy).",
