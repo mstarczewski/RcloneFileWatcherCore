@@ -67,6 +67,9 @@
   "cfg.general": "Ogólne",
   "cfg.logLevel": "Poziom logowania",
   "cfg.logLevelHint": "Brak zaznaczenia = wszystkie poziomy.",
+  "cfg.consoleLogLevel": "Poziom logowania konsoli / journald",
+  "cfg.consoleLogNone": "None (wycisz)",
+  "cfg.consoleLogLevelHint": "Brak zaznaczenia = taki sam jak Poziom logowania. Zaznacz „None (wycisz)”, aby całkowicie wyłączyć logi na konsolę. Działa, gdy ścieżka logu jest pusta.",
   "cfg.logPath": "Ścieżka logu (puste = konsola)",
   "cfg.syncInterval": "Interwał synchronizacji (s)",
   "cfg.fullSyncStartup": "Pełna synchronizacja przy starcie",
@@ -138,6 +141,7 @@
   "cfg.tabPaths": "Obserwowane ścieżki ({0})",
 
   "cfg.logLevel.h": "Które poziomy aplikacja zapisuje do własnego logu. Brak zaznaczenia = wszystkie poziomy.",
+  "cfg.consoleLogLevel.h": "Ogranicza, które z włączonych poziomów trafiają dodatkowo na stdout (journald w systemd), podczas gdy zakładka Logi w GUI nadal pokazuje wszystko z pola Poziom logowania. Działa na żywo; pomijane, gdy ustawiono plik logu.",
   "cfg.logPath.h": "Plik, do którego aplikacja zapisuje własny log. Puste = tylko konsola. Zmiana wymaga restartu.",
   "cfg.syncInterval.h": "Co ile sekund watcher zbiera wykryte zmiany i uruchamia rclone.",
   "cfg.collapseDirs": "Zwijaj zmiany całych katalogów",

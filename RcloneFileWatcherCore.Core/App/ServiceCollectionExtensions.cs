@@ -35,11 +35,15 @@ namespace RcloneFileWatcherCore.App
             bool continueOnStartFailure = false)
         {
             var broadcast = new BroadcastLogWriter();
+            FilteringLogWriter consoleFilter = null;
             ILogWriter baseWriter;
             Exception logFileError = null;
             if (string.IsNullOrWhiteSpace(config.LogPath))
             {
-                baseWriter = new ConsoleLogWriter();
+                consoleFilter = new FilteringLogWriter(
+                    new ConsoleLogWriter(),
+                    LogLevelParser.ParseConsoleFilter(config.ConsoleLogLevel));
+                baseWriter = consoleFilter;
             }
             else
             {
@@ -49,7 +53,10 @@ namespace RcloneFileWatcherCore.App
                 }
                 catch (Exception ex) when (continueOnStartFailure)
                 {
-                    baseWriter = new ConsoleLogWriter();
+                    consoleFilter = new FilteringLogWriter(
+                        new ConsoleLogWriter(),
+                        LogLevelParser.ParseConsoleFilter(config.ConsoleLogLevel));
+                    baseWriter = consoleFilter;
                     logFileError = ex;
                 }
             }
@@ -66,7 +73,7 @@ namespace RcloneFileWatcherCore.App
             services.AddSingleton<IRcloneVersionService, RcloneVersionService>();
             services.AddSingleton<IStatusService, StatusService>();
             services.AddSingleton<IConfigService>(sp =>
-                new ConfigService(config, configFilePath, sp.GetRequiredService<ILogger>()));
+                new ConfigService(config, configFilePath, sp.GetRequiredService<ILogger>(), consoleFilter));
             services.AddSingleton<IRuntimeController, RuntimeController>();
 
             // Error-email notifications: settings (with the SMTP password encrypted at rest next to

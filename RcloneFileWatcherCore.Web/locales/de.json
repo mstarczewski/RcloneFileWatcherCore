@@ -67,6 +67,9 @@
   "cfg.general": "Allgemein",
   "cfg.logLevel": "Protokollebene",
   "cfg.logLevelHint": "Keine Auswahl = alle Ebenen.",
+  "cfg.consoleLogLevel": "Konsolen- / journald-Protokollebene",
+  "cfg.consoleLogNone": "None (stumm)",
+  "cfg.consoleLogLevelHint": "Keine Auswahl = wie Protokollebene. Wähle „None (stumm)“, um die Konsolenausgabe vollständig zu deaktivieren. Gilt nur bei leerem Protokolldatei-Pfad.",
   "cfg.logPath": "Protokolldatei-Pfad (leer = Konsole)",
   "cfg.syncInterval": "Synchronisierungsintervall (s)",
   "cfg.fullSyncStartup": "Vollständige Synchronisierung beim Start",
@@ -138,6 +141,7 @@
   "cfg.tabPaths": "Überwachte Pfade ({0})",
 
   "cfg.logLevel.h": "Welche Ebenen die App in ihr eigenes Protokoll schreibt. Keine Auswahl = alle Ebenen.",
+  "cfg.consoleLogLevel.h": "Schränkt ein, welche aktivierten Ebenen zusätzlich auf stdout (journald unter systemd) geschrieben werden, während die Protokolle-Seite in der GUI weiterhin alles aus Protokollebene anzeigt. Wird live angewendet; bei gesetztem Protokolldatei-Pfad ignoriert.",
   "cfg.logPath.h": "Datei, in die die App ihr eigenes Protokoll schreibt. Leer = nur Konsole. Eine Änderung erfordert einen Neustart.",
   "cfg.syncInterval.h": "Wie oft (Sekunden) der Watcher erkannte Änderungen sammelt und rclone ausführt.",
   "cfg.collapseDirs": "Ganze Verzeichnisänderungen zusammenfassen",

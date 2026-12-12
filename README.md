@@ -7,13 +7,13 @@
 [![Linux](https://img.shields.io/badge/Platform-Linux-green?logo=linux)](https://github.com/mstarczewski/RcloneFileWatcherCore)
 [![Mac](https://img.shields.io/badge/Platform-macOS-black?logo=apple)](https://github.com/mstarczewski/RcloneFileWatcherCore)
 [![License](https://img.shields.io/github/license/mstarczewski/RcloneFileWatcherCore)](https://github.com/mstarczewski/RcloneFileWatcherCore/blob/master/LICENSE)
-![.NET](https://shields.io/badge/.NET-8.0-blue)
+![.NET](https://shields.io/badge/.NET-10.0-blue)
 
 ---
 
 ## About
 
-**RcloneFileWatcherCore** is a **multi-platform** .NET 8-based tool that enables real-time one-way file synchronization using filesystem change tracking. Instead of scanning entire folders, it watches for file and directory changes and launches `rclone` to sync only the affected files.
+**RcloneFileWatcherCore** is a **multi-platform** .NET 10-based tool that enables real-time one-way file synchronization using filesystem change tracking. Instead of scanning entire folders, it watches for file and directory changes and launches `rclone` to sync only the affected files.
 
 >### ℹ️ Secure backups
 > **This makes it possible to perform secure, real-time, encrypted backups to cloud storage providers supported by rclone.**
@@ -58,7 +58,12 @@ slideshow cycles through the pages - **Dashboard** (with the queue preview), **C
 
 ## ⚙️ Requirements
 
-- [.NET 8.0 Runtime](https://dotnet.microsoft.com/en-us/download)
+- [.NET 10.0 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (LTS) - the web GUI needs the
+  **ASP.NET Core** Runtime, the Windows tray the **Desktop** Runtime; building from source needs the .NET 10 SDK
+
+  > Upgrading from a release built on .NET 8: install the .NET 10 runtime first (e.g.
+  > `aspnetcore-runtime-10.0` on Debian/Ubuntu) - framework-dependent builds will not start on the
+  > .NET 8 runtime.
 - [rclone](https://rclone.org/downloads/) **version ≥ 1.56**
 - Supported OS:
   - **Windows** (tested, recommended to compile yourself to avoid security warnings)
@@ -258,6 +263,9 @@ language is switchable from the top bar and new languages can be added by droppi
 * **Rclone** – per-path and full-sync preview of the effective rclone command line.
 * **Logs** – live log stream with a level filter and download. **Errors are kept** in a separate
   panel until you clear them, so a problem stays visible long after it scrolled out of the buffer.
+  In **Configuration** you can also pick a separate **Console / journald log level** (applied live)
+  to keep `stdout` / `journald` quiet (e.g. `Warning|Error|Critical` or `None`) while the GUI log still shows
+  `Information` and lower levels.
 * **Notifications** – error-email alerts: SMTP server, batch window (delay from the first error),
   and per-recipient **OpenPGP** encryption (fetch the public key from keys.openpgp.org or paste it),
   with a *Send test email* button. Settings live in a gitignored `notifications.json`; the SMTP
@@ -360,7 +368,7 @@ near the clock reflecting the watcher state - **green** syncing, **gray** idle, 
 app's `/api/status`. Drop `RcloneFileWatcherCore.Tray.exe` into the published web folder and it
 launches the web app on start (and stops it on exit); or run it standalone pointing at a URL:
 `RcloneFileWatcherCore.Tray.exe http://localhost:5005`. Framework-dependent build → needs the
-.NET 8 **Desktop** Runtime.
+.NET 10 **Desktop** Runtime.
 
 ---
 

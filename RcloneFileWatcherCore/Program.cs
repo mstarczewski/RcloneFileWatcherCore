@@ -13,6 +13,7 @@ namespace RcloneFileWatcherCore
     {
         private const string ConfigFileName = "RcloneFileWatcherCoreConfig.cfg";
         private const int ExitCodeConfigError = 2;
+        private const int ExitCodeFatalError = 1;
 
         static void Main(string[] args)
         {
@@ -53,6 +54,8 @@ namespace RcloneFileWatcherCore
             catch (Exception ex)
             {
                 Console.WriteLine($"Fatal error: {ex}");
+                // Non-zero so a service manager (systemd Restart=on-failure, NSSM) sees the failure.
+                Environment.ExitCode = ExitCodeFatalError;
             }
         }
 

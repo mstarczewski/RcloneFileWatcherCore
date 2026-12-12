@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -47,7 +48,8 @@ namespace RcloneFileWatcherCore.Notifications
             await client.ConnectAsync(smtp.Host, smtp.Port, secure, ct);
             if (!string.IsNullOrWhiteSpace(smtp.User))
                 await client.AuthenticateAsync(smtp.User, smtp.Password ?? string.Empty, ct);
-            await client.SendAsync(message, ct);
+            // MailKit 5: send via a SendRequest (sender/recipients still come from the message headers).
+            await client.SendAsync(new SendRequest(message), ct);
             await client.DisconnectAsync(true, ct);
         }
     }

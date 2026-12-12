@@ -7,6 +7,14 @@ namespace RcloneFileWatcherCore.DTO
     public class ConfigDTO
     {
         public string LogLevel { get; set; }
+
+        /// <summary>
+        /// Optional separate log-level filter for stdout / console (journald under systemd) when
+        /// <see cref="LogPath"/> is empty. Empty = same levels as <see cref="LogLevel"/>; useful
+        /// to keep journald quiet (e.g. <c>"Warning|Error|Critical"</c>) while the GUI Logs page
+        /// still displays <c>Information</c> and lower levels.
+        /// </summary>
+        public string ConsoleLogLevel { get; set; }
         public string LogPath { get; set; }
         public List<PathDTO> Path { get; set; }
         public UpdateRcloneDTO UpdateRclone { get; set; }

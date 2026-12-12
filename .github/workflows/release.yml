@@ -74,7 +74,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore
         run: dotnet restore
@@ -102,17 +102,17 @@ jobs:
           New-Item -ItemType Directory -Path "$ws\artifacts" -Force | Out-Null
 
           # Console: single-file exe (+ version.json if present)
-          $consolePub = "$ws\RcloneFileWatcherCore\bin\Release\net8.0\win-x64\publish"
+          $consolePub = "$ws\RcloneFileWatcherCore\bin\Release\net10.0\win-x64\publish"
           $items = @(Get-ChildItem "$consolePub\*.exe")
           if (Test-Path "$consolePub\version.json") { $items += Get-Item "$consolePub\version.json" }
           Compress-Archive -Path $items -DestinationPath "$ws\artifacts\app-win-x64.zip" -Force
 
           # Web GUI: whole publish folder (dll + wwwroot + locales)
-          $webPub = "$ws\RcloneFileWatcherCore.Web\bin\Release\net8.0\win-x64\publish"
+          $webPub = "$ws\RcloneFileWatcherCore.Web\bin\Release\net10.0\win-x64\publish"
           Compress-Archive -Path "$webPub\*" -DestinationPath "$ws\artifacts\app-web-win-x64.zip" -Force
 
           # Tray: single-file exe
-          $trayPub = "$ws\RcloneFileWatcherCore.Tray\bin\Release\net8.0-windows\win-x64\publish"
+          $trayPub = "$ws\RcloneFileWatcherCore.Tray\bin\Release\net10.0-windows\win-x64\publish"
           Compress-Archive -Path "$trayPub\*.exe" -DestinationPath "$ws\artifacts\app-tray-win-x64.zip" -Force
 
       - name: Upload Windows artifacts
@@ -137,7 +137,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore
         run: dotnet restore
@@ -161,7 +161,7 @@ jobs:
           mkdir -p "$ws/artifacts"
 
           # Console
-          consolePub="$ws/RcloneFileWatcherCore/bin/Release/net8.0/linux-x64/publish"
+          consolePub="$ws/RcloneFileWatcherCore/bin/Release/net10.0/linux-x64/publish"
           chmod +x "$consolePub/RcloneFileWatcherCore" || true
           ( cd "$consolePub"
             files="RcloneFileWatcherCore"
@@ -169,7 +169,7 @@ jobs:
             zip -r "$ws/artifacts/app-linux-x64.zip" $files )
 
           # Web GUI: whole publish folder
-          webPub="$ws/RcloneFileWatcherCore.Web/bin/Release/net8.0/linux-x64/publish"
+          webPub="$ws/RcloneFileWatcherCore.Web/bin/Release/net10.0/linux-x64/publish"
           chmod +x "$webPub/RcloneFileWatcherCore.Web" || true
           (cd "$webPub" && zip -r "$ws/artifacts/app-web-linux-x64.zip" .)
 
@@ -241,6 +241,9 @@ jobs:
             - `app-win-x64.zip` / `app-linux-x64.zip` - headless console app (single file on Windows)
             - `app-web-win-x64.zip` / `app-web-linux-x64.zip` - web GUI (run as a folder: `dotnet RcloneFileWatcherCore.Web.dll`)
             - `app-tray-win-x64.zip` - Windows system-tray companion (drop the exe into the web folder to auto-launch it)
+
+            ### Requirements
+            Framework-dependent builds - install the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) first: .NET Runtime (console), ASP.NET Core Runtime (web GUI), Desktop Runtime (tray). They do not start on .NET 8.
           files: |
             artifacts/app-win-x64.zip
             artifacts/app-linux-x64.zip

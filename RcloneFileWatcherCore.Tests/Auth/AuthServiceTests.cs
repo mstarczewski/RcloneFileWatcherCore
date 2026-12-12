@@ -77,8 +77,8 @@ namespace RcloneFileWatcherCore.Tests.Auth
             var unwritable = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "gui-auth.json");
             var auth = new AuthService(unwritable);
 
-            Assert.ThrowsException<DirectoryNotFoundException>(() => auth.SetPassword("s3cret1"));
-            Assert.ThrowsException<DirectoryNotFoundException>(() => auth.SetEnabled(true));
+            Assert.ThrowsExactly<DirectoryNotFoundException>(() => auth.SetPassword("s3cret1"));
+            Assert.ThrowsExactly<DirectoryNotFoundException>(() => auth.SetEnabled(true));
 
             // Nothing was persisted, so nothing may be in effect either.
             Assert.IsFalse(auth.HasPassword);

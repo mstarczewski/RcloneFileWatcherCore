@@ -143,14 +143,14 @@ main() {
   local installed=framework-dependent
   if [ -f "$APP_DIR/libcoreclr.so" ]; then installed=self-contained; fi
 
-  local dotnet_bin runtimes dotnet8=no
+  local dotnet_bin runtimes dotnet10=no
   dotnet_bin="$(systemctl show -p ExecStart --value "$SERVICE" 2>/dev/null | sed -n 's/.*path=\([^ ;]*\).*/\1/p' | head -n1 || true)"
   if [ "$(basename "${dotnet_bin:-none}")" != dotnet ]; then
     dotnet_bin="$(command -v dotnet 2>/dev/null || true)"
   fi
   if [ -n "$dotnet_bin" ]; then
     runtimes="$("$dotnet_bin" --list-runtimes 2>/dev/null || true)"
-    case "$runtimes" in *"Microsoft.AspNetCore.App 8."*) dotnet8=yes ;; esac
+    case "$runtimes" in *"Microsoft.AspNetCore.App 10."*) dotnet10=yes ;; esac
   fi
 
   local rid=unknown
@@ -193,7 +193,7 @@ main() {
       echo "@@SERVICE=$SERVICE"
       echo "@@APP_DIR=$APP_DIR"
       echo "@@INSTALLED=$installed"
-      echo "@@DOTNET8=$dotnet8"
+      echo "@@DOTNET10=$dotnet10"
       echo "@@RID=$rid"
       echo "@@URL=$SCHEME://$PROBE_HOST:$PROBE_PORT"
       echo "@@ACTIVE=$(systemctl is-active "$SERVICE" 2>/dev/null || true)"
@@ -347,7 +347,7 @@ preflight() {
   [ -n "${INFO[SERVICE]:-}" ] || die "could not inspect the server (see the message above)"
   printf '    service:    %s (%s)\n' "${INFO[SERVICE]}" "${INFO[ACTIVE]}"
   printf '    directory:  %s (owner %s)\n' "${INFO[APP_DIR]}" "${INFO[OWNER]}"
-  printf '    installed:  %s, ASP.NET Core 8 runtime on the server: %s\n' "${INFO[INSTALLED]}" "${INFO[DOTNET8]}"
+  printf '    installed:  %s, ASP.NET Core 10 runtime on the server: %s\n' "${INFO[INSTALLED]}" "${INFO[DOTNET10]}"
   printf '    listens at: %s\n' "${INFO[URL]}"
   printf '    rclone syncing now: %s, previous version kept: %s\n' "${INFO[RCLONE_BUSY]}" "${INFO[PREVIOUS]}"
 }
@@ -404,8 +404,8 @@ self_contained="${SELF_CONTAINED:-auto}"
 if [ "$self_contained" = auto ]; then
   if [ "${INFO[INSTALLED]}" = self-contained ]; then self_contained=true; else self_contained=false; fi
 fi
-if [ "$self_contained" = false ] && [ "${INFO[DOTNET8]}" != yes ]; then
-  die "the server has no ASP.NET Core 8 runtime - install aspnetcore-runtime-8.0 there, or re-run with SELF_CONTAINED=true"
+if [ "$self_contained" = false ] && [ "${INFO[DOTNET10]}" != yes ]; then
+  die "the server has no ASP.NET Core 10 runtime - install aspnetcore-runtime-10.0 there, or re-run with SELF_CONTAINED=true"
 fi
 
 build_package "$rid" "$self_contained"

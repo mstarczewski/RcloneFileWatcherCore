@@ -168,6 +168,9 @@ namespace RcloneFileWatcherCore.Web.Localization
             ["cfg.general"] = "General",
             ["cfg.logLevel"] = "Log level",
             ["cfg.logLevelHint"] = "None selected = all levels.",
+            ["cfg.consoleLogLevel"] = "Console / journald log level",
+            ["cfg.consoleLogNone"] = "None (silent)",
+            ["cfg.consoleLogLevelHint"] = "None selected = same as Log level. Pick \"None (silent)\" to silence console output completely. Used only when Log file path is empty.",
             ["cfg.logPath"] = "Log file path (empty = console)",
             ["cfg.syncInterval"] = "Sync interval (s)",
             ["cfg.fullSyncStartup"] = "Full sync at startup",
@@ -240,6 +243,7 @@ namespace RcloneFileWatcherCore.Web.Localization
 
             // Tooltips (the "?" badges).
             ["cfg.logLevel.h"] = "Which severities the app writes to its own log. None selected = log every level.",
+            ["cfg.consoleLogLevel.h"] = "Restricts which enabled levels are also written to stdout (journald under systemd), while the GUI Logs page keeps showing everything from Log level. Applied live; ignored when Log file path is set.",
             ["cfg.logPath.h"] = "File the app writes its own log to. Empty = log to the console only. Changing this needs a restart.",
             ["cfg.syncInterval.h"] = "How often (seconds) the watcher batches detected changes and runs rclone.",
             ["cfg.collapseDirs"] = "Collapse whole-directory changes",

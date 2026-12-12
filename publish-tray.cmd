@@ -1,8 +1,8 @@
 @echo off
 REM Publishes the Windows system-tray companion (framework-dependent, single .exe, win-x64).
-REM Needs the .NET 8 Desktop Runtime on the target machine. Double-click or run from a terminal.
+REM Needs the .NET 10 Desktop Runtime on the target machine. Double-click or run from a terminal.
 setlocal
-set "OUT=%~dp0RcloneFileWatcherCore.Tray\bin\Release\net8.0-windows\win-x64\publish"
+set "OUT=%~dp0RcloneFileWatcherCore.Tray\bin\Release\net10.0-windows\win-x64\publish"
 
 dotnet publish "%~dp0RcloneFileWatcherCore.Tray\RcloneFileWatcherCore.Tray.csproj" -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
 if errorlevel 1 (

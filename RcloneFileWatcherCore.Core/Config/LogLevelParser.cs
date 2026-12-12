@@ -30,5 +30,22 @@ namespace RcloneFileWatcherCore.Config
 
             return result == LogLevel.None ? LogLevel.All : result;
         }
+
+        /// <summary>
+        /// Parses the optional console / stdout log-level filter (<see cref="DTO.ConfigDTO.ConsoleLogLevel"/>):
+        /// empty = <see cref="LogLevel.All"/> (no extra restriction beyond <see cref="DTO.ConfigDTO.LogLevel"/>),
+        /// <c>"None"</c> = <see cref="LogLevel.None"/> (silence stdout), otherwise the selected levels
+        /// plus <see cref="LogLevel.Always"/>.
+        /// </summary>
+        public static LogLevel ParseConsoleFilter(string consoleLogLevel)
+        {
+            if (string.IsNullOrWhiteSpace(consoleLogLevel))
+                return LogLevel.All;
+
+            if (string.Equals(consoleLogLevel.Trim(), "None", StringComparison.OrdinalIgnoreCase))
+                return LogLevel.None;
+
+            return Parse(consoleLogLevel) | LogLevel.Always;
+        }
     }
 }

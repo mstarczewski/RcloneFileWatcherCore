@@ -26,7 +26,7 @@ namespace RcloneFileWatcherCore.Web
             if (!string.IsNullOrWhiteSpace(explicitPath))
             {
                 logger.Log(LogLevel.Information, $"HTTPS: using certificate from {explicitPath}");
-                return new X509Certificate2(explicitPath, password);
+                return X509CertificateLoader.LoadPkcs12FromFile(explicitPath, password);
             }
 
             var pfxPath = Path.Combine(contentRoot, "gui-cert.pfx");
@@ -36,7 +36,7 @@ namespace RcloneFileWatcherCore.Web
             {
                 try
                 {
-                    var existing = new X509Certificate2(pfxPath, password);
+                    var existing = X509CertificateLoader.LoadPkcs12FromFile(pfxPath, password);
                     if (existing.NotAfter > DateTime.UtcNow)
                     {
                         logger.Log(LogLevel.Information, $"HTTPS: using self-signed certificate {pfxPath} (valid to {existing.NotAfter:yyyy-MM-dd})");
@@ -91,7 +91,7 @@ namespace RcloneFileWatcherCore.Web
                 logger.Log(LogLevel.Warning, "HTTPS: could not persist the self-signed certificate; using it in-memory for this run", ex);
             }
 
-            return new X509Certificate2(pfxBytes, password);
+            return X509CertificateLoader.LoadPkcs12(pfxBytes, password);
         }
     }
 }

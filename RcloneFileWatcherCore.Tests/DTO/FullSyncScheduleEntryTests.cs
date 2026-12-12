@@ -7,7 +7,7 @@ namespace RcloneFileWatcherCore.Tests.DTO
     [TestClass]
     public class FullSyncScheduleEntryTests
     {
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("06:00", 6, 0)]
         [DataRow("6:00", 6, 0)]
         [DataRow("18:30", 18, 30)]
@@ -19,7 +19,7 @@ namespace RcloneFileWatcherCore.Tests.DTO
             Assert.AreEqual(new TimeSpan(h, m, 0), tod);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("5")]        // bare integer - TimeSpan.TryParse would read this as 5 DAYS
         [DataRow("24:00")]    // hour out of range
         [DataRow("06:60")]    // minute out of range

@@ -62,6 +62,23 @@
                 </div>
                 <span class="muted">@L["cfg.logLevelHint"]</span>
             </div>
+            <div class="field">
+                <span class="field-label">@L["cfg.consoleLogLevel"] <Hint Text="@L["cfg.consoleLogLevel.h"]" /></span>
+                <div class="checkbox-row">
+                    @foreach (var lvl in Loc.LogLevels)
+                    {
+                        <label class="checkbox">
+                            <input type="checkbox" checked="@_selectedConsoleLevels.Contains(lvl)"
+                                   @onchange="e => ToggleConsoleLevel(lvl, (bool?)e.Value ?? false)" /> @lvl
+                        </label>
+                    }
+                    <label class="checkbox">
+                        <input type="checkbox" checked="@_consoleSilent"
+                               @onchange="e => ToggleConsoleNone((bool?)e.Value ?? false)" /> @L["cfg.consoleLogNone"]
+                    </label>
+                </div>
+                <span class="muted">@L["cfg.consoleLogLevelHint"]</span>
+            </div>
             <div class="form-grid">
                 <label>
                     <span class="lbl">@L["cfg.logPath"] <Hint Text="@L["cfg.logPath.h"]" /></span>
@@ -313,10 +330,16 @@
             .Select(p => string.Join("\n", p.ExcludeContains ?? new List<string>()))
             .ToList();
         _selectedLevels = ParseLevels(_model.LogLevel);
+        _consoleSilent = string.Equals(_model.ConsoleLogLevel?.Trim(), "None", StringComparison.OrdinalIgnoreCase);
+        _selectedConsoleLevels = _consoleSilent
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : ParseLevels(_model.ConsoleLogLevel);
         _errors.Clear();
     }
 
     private HashSet<string> _selectedLevels = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _selectedConsoleLevels = new(StringComparer.OrdinalIgnoreCase);
+    private bool _consoleSilent;
 
     private static HashSet<string> ParseLevels(string value)
     {
@@ -338,6 +361,34 @@
         if (on) _selectedLevels.Add(level);
         else _selectedLevels.Remove(level);
         _model.LogLevel = string.Join("|", Loc.LogLevels.Where(_selectedLevels.Contains));
+    }
+
+    private void ToggleConsoleLevel(string level, bool on)
+    {
+        if (on)
+        {
+            _consoleSilent = false;
+            _selectedConsoleLevels.Add(level);
+        }
+        else
+        {
+            _selectedConsoleLevels.Remove(level);
+        }
+        _model.ConsoleLogLevel = string.Join("|", Loc.LogLevels.Where(_selectedConsoleLevels.Contains));
+    }
+
+    private void ToggleConsoleNone(bool on)
+    {
+        _consoleSilent = on;
+        if (on)
+        {
+            _selectedConsoleLevels.Clear();
+            _model.ConsoleLogLevel = "None";
+        }
+        else
+        {
+            _model.ConsoleLogLevel = string.Empty;
+        }
     }
 
     private void AddPath()

@@ -37,7 +37,13 @@ namespace RcloneFileWatcherCore.App
             _options = options;
         }
 
-        protected override Task ExecuteAsync(CancellationToken stoppingToken)
+        /// <summary>
+        /// Starts the runtime synchronously, as part of the host start. Deliberately not in
+        /// <see cref="ExecuteAsync"/>: since .NET 10 BackgroundService runs ExecuteAsync on a
+        /// background task, so a start failure there would never reach <c>host.Run()</c> - the
+        /// console app would stop silently with exit code 0 instead of reporting a fatal error.
+        /// </summary>
+        public override Task StartAsync(CancellationToken cancellationToken)
         {
             _logger.Log(Enums.LogLevel.Always, AppVersion.GetVersion());
             try
@@ -50,8 +56,11 @@ namespace RcloneFileWatcherCore.App
                 // must come up anyway, otherwise there is nothing to fix the configuration with.
                 _logger.Log(Enums.LogLevel.Error, "Watcher could not be started; correct the configuration and save it to try again", ex);
             }
-            return Task.CompletedTask;
+            return base.StartAsync(cancellationToken);
         }
+
+        // Nothing to run in the background: the watcher and scheduler run on their own threads.
+        protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
 
         public override async Task StopAsync(CancellationToken cancellationToken)
         {
